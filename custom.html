@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Özel Sayfa - WhatsApp Klonu</title>
+    <link rel="icon" href="https://cdn-icons-png.flaticon.com/512/134/134914.png" type="image/png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+    <style>
+        /* Temel Tasarım Ayarları */
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f2f5; margin: 0; padding: 20px; color: #111b21; }
+        .panel-wrapper { display: flex; height: 90vh; background: #fff; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); overflow: hidden; max-width: 1200px; margin: 0 auto; }
+        
+        /* Sol Menü (Sidebar) */
+        .sidebar { width: 250px; background-color: #00a884; color: white; display: flex; flex-direction: column; padding: 20px 0; }
+        .sidebar-header { padding: 0 20px 20px; border-bottom: 1px solid rgba(255,255,255,0.2); margin-bottom: 20px; display: flex; align-items: center; gap: 15px; }
+        .user-avatar { width: 50px; height: 50px; border-radius: 50%; object-fit: cover; background-color: #dfe1e5; border: 2px solid white; }
+        .menu-item { padding: 15px 20px; cursor: pointer; transition: background 0.2s; display: flex; align-items: center; color: white; text-decoration: none; font-weight: 500; }
+        .menu-item:hover { background-color: rgba(0,0,0,0.1); border-left: 4px solid white; }
+        .menu-item i { margin-right: 15px; width: 20px; text-align: center; }
+        
+        /* Ana İçerik Alanı */
+        .main-content { flex: 1; padding: 40px; overflow-y: auto; background-color: #f8f9fa; }
+        .page-title { font-size: 24px; color: #111b21; font-weight: 600; margin-bottom: 30px; }
+        
+        .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 25px; }
+        
+        .content-box { 
+            background: white; 
+            padding: 25px; 
+            border-radius: 16px; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.03); 
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            border: 1px solid rgba(0,0,0,0.02);
+        }
+        .content-box:hover { transform: translateY(-5px); box-shadow: 0 10px 25px rgba(0,0,0,0.08); }
+        .content-box h3 { margin-top: 0; color: #00a884; font-size: 18px; border-bottom: 1px solid #f0f2f5; padding-bottom: 15px; margin-bottom: 20px; }
+        
+        /* Countdown Styles */
+        .countdown-card { background: #fff; border: 1px solid #eee; border-radius: 10px; padding: 15px; margin-bottom: 15px; position: relative; }
+        .countdown-timer { display: flex; justify-content: center; gap: 10px; text-align: center; margin-top: 10px; }
+        .countdown-item { background: #f0f2f5; padding: 10px; border-radius: 8px; min-width: 60px; }
+        .countdown-number { font-size: 24px; font-weight: bold; color: #00a884; display: block; }
+        .countdown-label { font-size: 12px; color: #667781; }
+
+        /* Note Styles */
+        .note-item { background: #fff9c4; padding: 15px; border-radius: 8px; margin-bottom: 10px; position: relative; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .note-delete { position: absolute; top: 5px; right: 5px; cursor: pointer; color: #d32f2f; display: none; }
+        .note-item:hover .note-delete { display: block; }
+
+        /* Mobil Uyumluluk */
+        @media (max-width: 768px) {
+            .panel-wrapper { flex-direction: column; height: auto; }
+            .sidebar { width: 100%; padding: 10px 0; }
+            .main-content { padding: 20px; }
+            .dashboard-grid { grid-template-columns: 1fr; }
+        }
+
+        /* Modal Styles */
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); justify-content: center; align-items: center; }
+        .modal-content { background: white; padding: 25px; border-radius: 12px; width: 400px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .modal-title { font-size: 18px; font-weight: 600; color: #111b21; }
+        .close-btn { cursor: pointer; font-size: 20px; color: #667781; }
+        .form-group { margin-bottom: 15px; }
+        .form-label { display: block; margin-bottom: 5px; font-weight: 500; color: #667781; font-size: 14px; }
+        .form-input { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+
+        /* Galeri Stilleri */
+        #galleryDisplay { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 15px; }
+        #galleryDisplay img { width: 100px; height: 100px; object-fit: cover; border-radius: 8px; cursor: pointer; transition: transform 0.2s; border: 1px solid #eee; }
+        #galleryDisplay img:hover { transform: scale(1.05); }
+
+        /* Hesap Makinesi ve Diğerleri */
+        .calc-btn { padding: 10px; font-size: 18px; border: 1px solid #ddd; border-radius: 5px; cursor: pointer; background: white; transition: background 0.2s; }
+        .calc-btn:hover { background: #e9edef; }
+        .calc-btn.op { background: #f0f2f5; color: #111b21; font-weight: bold; }
+        .calc-btn.eq { background: #00a884; color: white; border-color: #00a884; }
+        .calc-btn.clear { background: #ffebee; color: #c62828; border-color: #ffcdd2; }
+        .currency-item { display: flex; justify-content: space-between; padding: 10px; background: #f8f9fa; border-radius: 8px; align-items: center; margin-bottom: 5px; }
+
+        /* Dark Mode Styles */
+        body.dark-mode { background-color: #0b141a; color: #e9edef; }
+        body.dark-mode .panel-wrapper { background-color: #111b21; }
+        body.dark-mode .sidebar { background-color: #202c33 !important; }
+        body.dark-mode .main-content { background-color: #0b141a !important; }
+        body.dark-mode .content-box { background-color: #202c33; border-color: #2a3942; color: #e9edef; }
+        body.dark-mode .content-box h3 { color: #00a884; border-bottom-color: #2a3942; }
+        body.dark-mode input, body.dark-mode select, body.dark-mode textarea {
+            background-color: #2a3942; color: #e9edef; border-color: #374045;
+        }
+        body.dark-mode .modal-content { background-color: #202c33; color: #e9edef; }
+        body.dark-mode .modal-title { color: #e9edef; }
+        body.dark-mode .close-btn { color: #8696a0; }
+        body.dark-mode .countdown-card { background-color: #202c33; border-color: #2a3942; }
+        body.dark-mode .countdown-item { background-color: #2a3942; }
+        body.dark-mode .countdown-number { color: #00a884 !important; }
+        body.dark-mode .countdown-label { color: #8696a0 !important; }
+        body.dark-mode .note-item { background-color: #3e3825; color: #e9edef; }
+        body.dark-mode .calc-btn { background-color: #2a3942; border-color: #374045; color: #e9edef; }
+        body.dark-mode .calc-btn:hover { background-color: #374045; }
+        body.dark-mode .calc-btn.op { background-color: #202c33; }
+        body.dark-mode .currency-item { background-color: #2a3942; }
+        body.dark-mode #moodDisplay { background-color: #2a3942; color: #8696a0; }
+        body.dark-mode #dailyQuoteText { color: #e9edef; }
+
+        /* Settings Modal Tabs */
+        .settings-sidebar { background-color: #f8f9fa; border-right: 1px solid #ddd; display: flex; flex-direction: column; }
+        .settings-tab { padding: 15px 20px; cursor: pointer; border-left: 4px solid transparent; transition: all 0.2s; display: flex; align-items: center; gap: 10px; color: #54656f; }
+        .settings-tab:hover { background-color: #e9edef; }
+        .settings-tab.active { background-color: #fff; border-left-color: #00a884; color: #00a884; font-weight: 600; }
+        .tab-content { display: none; animation: fadeIn 0.3s; }
+        .tab-content.active { display: block; }
+        body.dark-mode .settings-sidebar { background-color: #202c33; border-right-color: #2a3942; }
+        body.dark-mode .settings-tab { color: #e9edef; }
+        body.dark-mode .settings-tab:hover { background-color: #2a3942; }
+        body.dark-mode .settings-tab.active { background-color: #2a3942; color: #00a884; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* Heart Rain Effect */
+        #heart-container {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 9999; overflow: hidden; display: none;
+        }
+        .heart-drop {
+            position: absolute; top: -50px; animation: heartFall linear forwards;
+        }
+        @keyframes heartFall {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(110vh) rotate(360deg); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+<div id="heart-container"></div>
+
+<div class="panel-wrapper">
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <img id="userAvatar" src="" class="user-avatar">
+            <div>
+                <div id="usernameDisplay" style="font-weight: bold; font-size: 16px;"></div>
+                <div id="sidebarSubtitle" style="font-size: 12px; opacity: 0.8;">Özel Sayfa</div>
+            </div>
+        </div>
+        
+        <a id="userPanelLink" href="#" class="menu-item">
+            <i class="fas fa-arrow-left"></i> Kullanıcı Paneli
+        </a>
+        <div class="menu-item" onclick="openSettingsModal()">
+            <i class="fas fa-cog"></i> Sayfa Ayarları
+        </div>
+        <div class="menu-item" id="spotifyMenuItem" onclick="openSpotifyModal()">
+            <i class="fab fa-spotify"></i> Spotify
+        </div>
+        <div class="menu-item" id="instagramMenuItem" onclick="openInstagramModal()">
+            <i class="fab fa-instagram"></i> Instagram
+        </div>
+        <div class="menu-item" id="youtubeMenuItem" onclick="openYoutubeModal()">
+            <i class="fab fa-youtube"></i> YouTube
+        </div>
+        <a id="chatLink" href="#" class="menu-item">
+            <i class="fas fa-comments"></i> Sohbete Dön
+        </a>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <div class="page-title">Özel Sayfa</div>
+        
+        <!-- ========================================== -->
+        <!-- BURAYI DÜZENLE: Kendi içeriğini buraya ekle -->
+        <!-- ========================================== -->
+        
+        <div class="dashboard-grid">
+        <div class="content-box" id="boxTodo">
+            <h3>Yapılacaklar Listesi</h3>
+            <div style="display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap;">
+                <input type="text" id="todoInput" style="flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 5px;" placeholder="Yeni görev ekle...">
+                <button onclick="addTodo()" style="padding: 10px 20px; background: #00a884; color: white; border: none; border-radius: 5px; cursor: pointer;">Ekle</button>
+            </div>
+            <ul id="todoList" style="list-style: none; padding: 0;"></ul>
+        </div>
+
+        <div class="content-box" id="boxWeather">
+            <h3>Hava Durumu</h3>
+            <div style="display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap;">
+                <input type="text" id="cityInput" style="flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 5px;" placeholder="Şehir adı girin (örn: Istanbul)">
+                <button onclick="addCity()" style="padding: 10px 20px; background: #00a884; color: white; border: none; border-radius: 5px; cursor: pointer;">Ekle</button>
+            </div>
+            <div id="weatherList" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 15px;"></div>
+            <div id="weatherError" style="display: none; color: #dc3545; text-align: center; margin-top: 10px;"></div>
+        </div>
+
+        <div class="content-box" id="boxCountdown">
+            <h3>Geri Sayım</h3>
+            <div style="display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap;">
+                <input type="text" id="newCountdownTitle" style="flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 5px; min-width: 200px;" placeholder="Başlık (örn: Doğum Günü)">
+                <input type="datetime-local" id="newCountdownDate" style="padding: 10px; border: 1px solid #ccc; border-radius: 5px;">
+                <button onclick="addCountdown()" style="padding: 10px 20px; background: #00a884; color: white; border: none; border-radius: 5px; cursor: pointer;">Ekle</button>
+            </div>
+            <div id="countdownList"></div>
+        </div>
+
+        <div class="content-box" id="boxPomodoro" style="display: none;">
+            <h3>Pomodoro Sayacı</h3>
+            <div style="text-align: center; padding: 10px;">
+                <div id="pomodoroTimer" style="font-size: 48px; font-weight: bold; color: #54656f; margin-bottom: 15px;">25:00</div>
+                <div style="display: flex; gap: 10px; justify-content: center;">
+                    <button onclick="startPomodoro()" style="padding: 8px 20px; background: #00a884; color: white; border: none; border-radius: 5px; cursor: pointer;">Başlat</button>
+                    <button onclick="resetPomodoro()" style="padding: 8px 20px; background: #6c757d; color: white; border: none; border-radius: 5px; cursor: pointer;">Sıfırla</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="content-box" id="boxCalculator" style="display: none;">
+            <h3>Hesap Makinesi</h3>
+            <div style="background: #f0f2f5; padding: 10px; border-radius: 8px;">
+                <input type="text" id="calcDisplay" readonly style="width: 100%; padding: 10px; margin-bottom: 10px; font-size: 24px; text-align: right; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box;">
+                <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;">
+                    <button onclick="calcAppend('7')" class="calc-btn">7</button><button onclick="calcAppend('8')" class="calc-btn">8</button><button onclick="calcAppend('9')" class="calc-btn">9</button><button onclick="calcOperate('/')" class="calc-btn op">÷</button>
+                    <button onclick="calcAppend('4')" class="calc-btn">4</button><button onclick="calcAppend('5')" class="calc-btn">5</button><button onclick="calcAppend('6')" class="calc-btn">6</button><button onclick="calcOperate('*')" class="calc-btn op">×</button>
+                    <button onclick="calcAppend('1')" class="calc-btn">1</button><button onclick="calcAppend('2')" class="calc-btn">2</button><button onclick="calcAppend('3')" class="calc-btn">3</button><button onclick="calcOperate('-')" class="calc-btn op">-</button>
+                    <button onclick="calcAppend('0')" class="calc-btn">0</button><button onclick="calcAppend('.')" class="calc-btn">.</button><button onclick="calcResult()" class="calc-btn eq">=</button><button onclick="calcOperate('+')" class="calc-btn op">+</button>
+                    <button onclick="calcClear()" class="calc-btn clear" style="grid-column: span 4;">Temizle</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="content-box" id="boxCurrency" style="display: none;">
+            <h3>Döviz Kurları</h3>
+            <div id="currencyList" style="display: flex; flex-direction: column; gap: 5px;">
+                <div style="text-align:center; color:#666;">Yükleniyor...</div>
+            </div>
+            <div style="text-align: right; margin-top: 10px;">
+                <button onclick="fetchCurrency()" style="font-size: 12px; background: none; border: none; color: #00a884; cursor: pointer;">Yenile</button>
+            </div>
+        </div>
+
+        <div class="content-box" id="boxQuote" style="display: none;">
+            <h3>Günün Sözü ❤️</h3>
+            <div style="text-align: center; padding: 10px;">
+                <p id="dailyQuoteText" style="font-style: italic; font-size: 16px; color: #54656f; margin-bottom: 15px;">"Seni seviyorum."</p>
+                <button onclick="refreshQuote()" style="background: none; border: none; color: #00a884; cursor: pointer; font-size: 12px;"><i class="fas fa-sync"></i> Değiştir</button>
+            </div>
+        </div>
+
+        <div class="content-box" id="boxMood" style="display: none;">
+            <h3>Bugünkü Modumuz</h3>
+            <div style="display: flex; justify-content: space-around; font-size: 28px; margin-bottom: 15px;">
+                <span class="mood-emoji" style="cursor: pointer; transition: all 0.2s;" onclick="updateMood('😍', this)">😍</span>
+                <span class="mood-emoji" style="cursor: pointer; transition: all 0.2s;" onclick="updateMood('😊', this)">😊</span>
+                <span class="mood-emoji" style="cursor: pointer; transition: all 0.2s;" onclick="updateMood('😴', this)">😴</span>
+                <span class="mood-emoji" style="cursor: pointer; transition: all 0.2s;" onclick="updateMood('😤', this)">😤</span>
+                <span class="mood-emoji" style="cursor: pointer; transition: all 0.2s;" onclick="updateMood('🤒', this)">🤒</span>
+            </div>
+            <div id="moodDisplay" style="text-align: center; font-size: 14px; color: #667781; background: #f0f2f5; padding: 8px; border-radius: 8px;">Henüz bir mod seçilmedi.</div>
+        </div>
+
+        <div class="content-box" id="boxNotes">
+            <h3>Notlar</h3>
+            <div style="display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap;">
+                <textarea id="noteInput" style="flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 5px; resize: vertical; height: 60px;" placeholder="Not al..."></textarea>
+                <button onclick="addNote()" style="padding: 10px 20px; background: #ffc107; color: #333; border: none; border-radius: 5px; cursor: pointer;">Ekle</button>
+            </div>
+            <div id="notesList"></div>
+        </div>
+
+        <div class="content-box" id="boxGallery">
+            <h3>Fotoğraf Galerisi</h3>
+            <div style="display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap;">
+                <input type="file" id="galleryInput" style="flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 5px;" accept="image/*" multiple>
+                <button onclick="uploadImages()" style="padding: 10px 20px; background: #00a884; color: white; border: none; border-radius: 5px; cursor: pointer;">Yükle</button>
+            </div>
+            <div id="galleryDisplay"></div>
+            <a id="galleryLink" href="#" style="display: block; text-align: right; margin-top: 15px; color: #00a884; font-weight: 500;">Tümünü Gör →</a>
+        </div>
+
+        </div>
+
+        <!-- ========================================== -->
+        <!-- DÜZENLEME ALANI SONU -->
+        <!-- ========================================== -->
+        
+    </div>
+</div>
+
+<!-- Settings Modal -->
+<div id="settingsModal" class="modal">
+    <div class="modal-content" style="width: 800px; height: 550px; padding: 0; display: flex; overflow: hidden; border-radius: 8px;">
+        <!-- Sidebar -->
+        <div class="settings-sidebar" style="width: 220px;">
+            <div style="padding: 20px; font-weight: bold; font-size: 18px; border-bottom: 1px solid #ddd; color: #00a884;">Ayarlar</div>
+            <div class="settings-tab active" onclick="switchTab('general')"><i class="fas fa-sliders-h"></i> Genel</div>
+            <div class="settings-tab" onclick="switchTab('appearance')"><i class="fas fa-paint-brush"></i> Görünüm</div>
+            <div class="settings-tab" onclick="switchTab('widgets')"><i class="fas fa-th-large"></i> Araçlar</div>
+            <div class="settings-tab" onclick="switchTab('countdown')"><i class="fas fa-hourglass-half"></i> Geri Sayım</div>
+            <div style="margin-top: auto; padding: 10px; border-top: 1px solid #ddd;">
+                <button onclick="closeSettingsModal()" style="width: 100%; padding: 10px; border: none; background: #e9edef; color: #54656f; cursor: pointer; border-radius: 4px; font-weight: 500;">Kapat</button>
+            </div>
+        </div>
+
+        <!-- Content -->
+        <div style="flex: 1; padding: 25px; overflow-y: auto; background: #fff;">
+            <!-- Genel Ayarlar -->
+            <div id="tab-general" class="tab-content active">
+                <h3 style="margin-top: 0; color: #00a884; border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 20px;">Genel Ayarlar</h3>
+                <div class="form-group">
+                    <label class="form-label">Sayfa Başlığı</label>
+                    <input type="text" id="settingTitle" class="form-input" placeholder="Özel Sayfa">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Varsayılan Şehir (Hava Durumu)</label>
+                    <input type="text" id="settingCity" class="form-input" placeholder="Istanbul">
+                </div>
+            </div>
+
+            <!-- Görünüm Ayarları -->
+            <div id="tab-appearance" class="tab-content">
+                <h3 style="margin-top: 0; color: #00a884; border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 20px;">Görünüm</h3>
+                <div class="form-group">
+                    <label class="form-label">Arka Plan Rengi</label>
+                    <input type="color" id="settingBgColor" class="form-input" value="#f8f9fa" style="height: 40px; padding: 2px;">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Menü Rengi</label>
+                    <input type="color" id="settingColor" class="form-input" value="#00a884" style="height: 40px; padding: 2px;">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Yazı Tipi</label>
+                    <select id="settingFont" class="form-input">
+                        <option value="'Segoe UI', Tahoma, Geneva, Verdana, sans-serif">Varsayılan (Segoe UI)</option>
+                        <option value="'Roboto', sans-serif">Roboto</option>
+                        <option value="'Courier New', Courier, monospace">Monospace</option>
+                        <option value="'Georgia', serif">Georgia</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Tema</label>
+                    <label style="display: flex; align-items: center; font-weight: normal; cursor: pointer; height: 40px; background: #f0f2f5; padding: 0 10px; border-radius: 4px;"><input type="checkbox" id="checkDarkMode" style="margin-right: 10px;"> Karanlık Mod</label>
+                </div>
+            </div>
+
+            <!-- Araçlar -->
+            <div id="tab-widgets" class="tab-content">
+                <h3 style="margin-top: 0; color: #00a884; border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 20px;">Görünür Araçlar</h3>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                    <label style="display: flex; align-items: center; cursor: pointer;"><input type="checkbox" id="checkTodo" style="margin-right: 8px;"> Yapılacaklar</label>
+                    <label style="display: flex; align-items: center; cursor: pointer;"><input type="checkbox" id="checkWeather" style="margin-right: 8px;"> Hava Durumu</label>
+                    <label style="display: flex; align-items: center; cursor: pointer;"><input type="checkbox" id="checkYoutube" style="margin-right: 8px;"> YouTube</label>
+                    <label style="display: flex; align-items: center; cursor: pointer;"><input type="checkbox" id="checkSpotify" style="margin-right: 8px;"> Spotify</label>
+                    <label style="display: flex; align-items: center; cursor: pointer;"><input type="checkbox" id="checkInstagram" style="margin-right: 8px;"> Instagram</label>
+                    <label style="display: flex; align-items: center; cursor: pointer;"><input type="checkbox" id="checkCountdown" style="margin-right: 8px;"> Geri Sayım</label>
+                    <label style="display: flex; align-items: center; cursor: pointer;"><input type="checkbox" id="checkNotes" style="margin-right: 8px;"> Notlar</label>
+                    <label style="display: flex; align-items: center; cursor: pointer;"><input type="checkbox" id="checkGallery" style="margin-right: 8px;"> Fotoğraf Galerisi</label>
+                    <label style="display: flex; align-items: center; cursor: pointer;"><input type="checkbox" id="checkPomodoro" style="margin-right: 8px;"> Pomodoro</label>
+                    <label style="display: flex; align-items: center; cursor: pointer;"><input type="checkbox" id="checkCalculator" style="margin-right: 8px;"> Hesap Makinesi</label>
+                    <label style="display: flex; align-items: center; cursor: pointer;"><input type="checkbox" id="checkCurrency" style="margin-right: 8px;"> Döviz</label>
+                    <label style="display: flex; align-items: center; cursor: pointer;"><input type="checkbox" id="checkQuote" style="margin-right: 8px;"> Günün Sözü</label>
+                    <label style="display: flex; align-items: center; cursor: pointer;"><input type="checkbox" id="checkMood" style="margin-right: 8px;"> Ruh Hali</label>
+                </div>
+            </div>
+
+            <!-- Geri Sayım Ayarları -->
+            <div id="tab-countdown" class="tab-content">
+                <h3 style="margin-top: 0; color: #00a884; border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 20px;">Geri Sayım Ayarları</h3>
+                <div class="form-group">
+                    <label class="form-label">Bitiş Mesajı</label>
+                    <input type="text" id="settingCountdownEndMessage" class="form-input" placeholder="Süre Doldu! 🎉">
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px;">
+                    <div><label class="form-label">Sayı Rengi</label><input type="color" id="settingCountdownTitleColor" class="form-input" value="#00a884" style="height: 40px;"></div>
+                    <div><label class="form-label">Etiket Rengi</label><input type="color" id="settingCountdownLabelColor" class="form-input" value="#667781" style="height: 40px;"></div>
+                    <div><label class="form-label">Arka Plan</label><input type="color" id="settingCountdownBgColor" class="form-input" value="#f0f2f5" style="height: 40px;"></div>
+                </div>
+            </div>
+
+            <div style="text-align: right; margin-top: 30px; padding-top: 20px; border-top: 1px solid #eee;">
+                <button onclick="resetSettings()" style="padding: 10px 20px; background: #dc3545; color: white; border: none; border-radius: 5px; cursor: pointer; margin-right: 10px;">Varsayılanlara Dön</button>
+                <button onclick="saveSettings()" style="padding: 10px 20px; background: #00a884; color: white; border: none; border-radius: 5px; cursor: pointer;">Kaydet</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+<script>
+    const socket = io();
+    // Temel Kullanıcı Bilgilerini Çekme
+    const urlParams = new URLSearchParams(window.location.search);
+    const currentUsername = urlParams.get('username');
+
+    // Kalp Yağmuru Fonksiyonu
+    let heartInterval = null;
+    function toggleHeartRain() {
+        // Mevcut durumu tersine çevir ve sunucuya kaydet
+        const newState = !(currentSettings.isHeartRaining);
+        socket.emit('update custom page data', { isHeartRaining: newState });
+    }
+
+    function updateHeartRainState(enabled) {
+        const container = document.getElementById('heart-container');
+        const btn = document.getElementById('heartRainBtn');
+        
+        if (enabled) {
+            if (heartInterval) return; // Zaten yağıyorsa tekrar başlatma
+
+            container.style.display = 'block';
+            if (btn) btn.innerHTML = '<i class="fas fa-stop-circle"></i>';
+            
+            heartInterval = setInterval(() => {
+                const heart = document.createElement('div');
+                heart.classList.add('heart-drop');
+                heart.innerHTML = ['❤️', '💖', '💕', '💓', '💗'][Math.floor(Math.random() * 5)];
+                heart.style.left = Math.random() * 100 + 'vw';
+                heart.style.fontSize = (Math.random() * 20 + 15) + 'px';
+                heart.style.animationDuration = (Math.random() * 3 + 2) + 's';
+                container.appendChild(heart);
+                setTimeout(() => heart.remove(), 5000);
+            }, 150);
+        } else {
+            if (heartInterval) {
+                clearInterval(heartInterval);
+                heartInterval = null;
+                container.innerHTML = '';
+                container.style.display = 'none';
+                if (btn) btn.innerHTML = '<i class="fas fa-heart"></i>';
+            }
+        }
+    }
+
+    // Global değişkenler
+    let currentSettings = {};
+    let todos = [];
+    let weatherCities = [];
+    let notes = [];
+    let countdowns = [];
+    let galleryImages = []; // Galeri resimlerinin URL'lerini tutar
+    let countdownIntervals = {}; // Her sayaç için ayrı interval
+    let pomodoroInterval = null;
+
+    if (!currentUsername) window.location.href = '/login';
+
+    document.getElementById('usernameDisplay').innerText = currentUsername;
+    document.getElementById('userPanelLink').href = '/user-panel?username=' + encodeURIComponent(currentUsername);
+    document.getElementById('chatLink').href = '/?username=' + encodeURIComponent(currentUsername);
+    document.getElementById('galleryLink').href = '/gallery?username=' + encodeURIComponent(currentUsername);
+
+    // Elemente kaydırma fonksiyonu
+    function scrollToElement(elementId) {
+        const element = document.getElementById(elementId);
+        if (element) {
+            element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    }
+
+    // Avatarı çek
+    fetch('/api/user-info/' + currentUsername)
+        .then(res => res.json())
+        .then(data => {
+            document.getElementById('userAvatar').src = data.avatar || `https://ui-avatars.com/api/?name=${currentUsername}&background=random`;
+        });
+    
+    // Todo List Fonksiyonları
+    // Elementler dinamik yüklendiği için fonksiyon içinde seçilmeli
+    
+    function addTodo() {
+        const todoInput = document.getElementById('todoInput');
+        if (!todoInput) return;
+        const text = todoInput.value.trim();
+        if (text) {
+            todos.unshift({ text, completed: false });
+            sortTodos();
+            saveTodos();
+            renderTodos();
+            todoInput.value = '';
+        }
+    }
+
+    function toggleTodo(index) {
+        todos[index].completed = !todos[index].completed;
+        saveTodos();
+        renderTodos();
+
+        // Tamamlananları en alta taşı (Gecikmeli - Kullanıcı görsün diye)
+        setTimeout(() => {
+            sortTodos();
+            saveTodos();
+            renderTodos();
+        }, 600);
+    }
+
+    function sortTodos() {
+        // Tamamlananları en alta taşı
+        todos.sort((a, b) => {
+            return (a.completed === b.completed) ? 0 : a.completed ? 1 : -1;
+        });
+    }
+
+    function deleteTodo(index) {
+        todos.splice(index, 1);
+        saveTodos();
+        renderTodos();
+    }
+
+    function saveTodos() {
+        socket.emit('update custom page data', { todos: todos });
+    }
+
+    function renderTodos() {
+        const todoList = document.getElementById('todoList');
+        if (!todoList) return;
+        todoList.innerHTML = '';
+        todos.forEach((todo, index) => {
+            const li = document.createElement('li');
+            li.style.cssText = 'padding: 10px; border-bottom: 1px solid #eee; display: flex; align-items: center; justify-content: space-between; cursor: move;';
+            li.innerHTML = `
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <input type="checkbox" ${todo.completed ? 'checked' : ''} onchange="toggleTodo(${index})">
+                    <span style="${todo.completed ? 'text-decoration: line-through; color: #888;' : ''}">${todo.text}</span>
+                </div>
+                <button onclick="deleteTodo(${index})" style="background: none; border: none; color: #dc3545; cursor: pointer;"><i class="fas fa-trash"></i></button>
+            `;
+            todoList.appendChild(li);
+        });
+    }
+
+    // Hava Durumu Fonksiyonları (Çoklu Şehir)
+    async function addCity() {
+        const cityInput = document.getElementById('cityInput');
+        const city = cityInput.value.trim();
+        if (!city) return;
+        
+        if (!weatherCities) weatherCities = [];
+        if (!weatherCities.includes(city)) {
+            weatherCities.push(city);
+            renderWeather(); // Hemen ekranda göster
+            socket.emit('update custom page data', { weatherCities: weatherCities });
+        }
+        cityInput.value = '';
+    }
+
+    function removeCity(city) {
+        if (!Array.isArray(weatherCities)) return;
+        weatherCities = weatherCities.filter(c => c !== city);
+        renderWeather(); // Hemen ekrandan sil
+        socket.emit('update custom page data', { weatherCities: weatherCities });
+    }
+
+    let _weatherRenderId = 0;
+    async function renderWeather() {
+        const renderId = ++_weatherRenderId;
+        const container = document.getElementById('weatherList');
+        const errorDiv = document.getElementById('weatherError');
+        if (!container) return;
+
+        container.innerHTML = '';
+        errorDiv.style.display = 'none';
+
+        if (!weatherCities || !Array.isArray(weatherCities) || weatherCities.length === 0) {
+            container.innerHTML = '<div style="grid-column: 1/-1; text-align: center; color: #666;">Henüz şehir eklenmedi.</div>';
+            return;
+        }
+
+        for (const city of weatherCities) {
+            if (renderId !== _weatherRenderId) return;
+            try {
+                const geoRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=tr&format=json`);
+                const geoData = await geoRes.json();
+
+                if (!geoData.results || geoData.results.length === 0) continue;
+
+                const { latitude, longitude, name, country } = geoData.results[0];
+                const weatherRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current_weather=true&daily=weathercode,temperature_2m_max,temperature_2m_min&timezone=auto`);
+                const weatherData = await weatherRes.json();
+
+                if (!weatherData.current_weather) continue;
+
+                const { temperature, weathercode } = weatherData.current_weather;
+                const info = getWeatherDescription(weathercode);
+                
+                // 7 Günlük Tahmin Oluştur
+                let forecastHtml = '';
+                if (weatherData.daily && weatherData.daily.time) {
+                    forecastHtml = '<div style="margin-top: 15px; border-top: 1px solid #e0e0e0; padding-top: 10px;"><div style="font-size: 11px; color: #667781; margin-bottom: 6px; text-align: left; font-weight: 600;">7 GÜNLÜK TAHMİN</div><div style="display: flex; justify-content: space-between; gap: 2px;">';
+                    for (let i = 0; i <= 6; i++) {
+                        if (!weatherData.daily.time[i]) break;
+                        const date = new Date(weatherData.daily.time[i]);
+                        const dayName = i === 0 ? 'Bugün' : date.toLocaleDateString('tr-TR', { weekday: 'short' });
+                        const max = Math.round(weatherData.daily.temperature_2m_max[i]);
+                        const min = Math.round(weatherData.daily.temperature_2m_min[i]);
+                        const code = weatherData.daily.weathercode[i];
+                        const icon = getWeatherDescription(code).icon;
+                        const isToday = i === 0;
+
+                        forecastHtml += `
+                            <div style="text-align: center; flex: 1; padding: 4px 2px; border-radius: 6px; background: ${isToday ? 'rgba(0,168,132,0.1)' : 'transparent'};">
+                                <div style="font-size: 10px; color: ${isToday ? '#00a884' : '#666'}; margin-bottom: 2px; font-weight: ${isToday ? '700' : '400'};">${dayName}</div>
+                                <div style="font-size: 16px; margin-bottom: 2px;">${icon}</div>
+                                <div style="font-size: 11px; font-weight: bold; color: #333;">${max}°</div>
+                                <div style="font-size: 10px; color: #888;">${min}°</div>
+                            </div>
+                        `;
+                    }
+                    forecastHtml += '</div></div>';
+                }
+
+                const div = document.createElement('div');
+                div.style.cssText = "background: #f0f2f5; padding: 15px; border-radius: 10px; text-align: center; position: relative; box-shadow: 0 2px 5px rgba(0,0,0,0.05);";
+                div.innerHTML = `
+                    <i class="fas fa-times" onclick="removeCity('${city}')" style="position: absolute; top: 5px; right: 8px; cursor: pointer; color: #dc3545; font-size: 14px;"></i>
+                    <div style="display: flex; align-items: center; justify-content: center; gap: 15px; margin-bottom: 10px;">
+                        <div style="font-size: 36px;">${info.icon}</div>
+                        <div style="text-align: left;">
+                            <div style="font-size: 24px; font-weight: bold; color: #111b21;">${temperature}°C</div>
+                            <div style="font-size: 13px; color: #667781;">${info.desc}</div>
+                        </div>
+                    </div>
+                    <div style="font-size: 14px; color: #111b21; font-weight: 500;">${name}, ${country}</div>
+                    ${forecastHtml}
+                `;
+                if (renderId !== _weatherRenderId) return;
+                container.appendChild(div);
+            } catch (error) {
+                console.error(`Hava durumu hatası (${city}):`, error);
+            }
+        }
+    }
+
+    function getWeatherDescription(code) {
+        if (code === 0) return { desc: 'Güneşli', icon: '<i class="fas fa-sun" style="color: #f57c00;"></i>' };
+        if (code === 1) return { desc: 'Az Bulutlu', icon: '<i class="fas fa-cloud-sun" style="color: #ffb74d;"></i>' };
+        if (code === 2) return { desc: 'Parçalı Bulutlu', icon: '<i class="fas fa-cloud" style="color: #90a4ae;"></i>' };
+        if (code === 3) return { desc: 'Kapalı', icon: '<i class="fas fa-cloud" style="color: #607d8b;"></i>' };
+        if (code === 45 || code === 48) return { desc: 'Sisli', icon: '<i class="fas fa-smog" style="color: #cfd8dc;"></i>' };
+        if (code >= 51 && code <= 55) return { desc: 'Çiseleme', icon: '<i class="fas fa-cloud-rain" style="color: #64b5f6;"></i>' };
+        if (code >= 56 && code <= 57) return { desc: 'Dondurucu Çiseleme', icon: '<i class="fas fa-icicles" style="color: #90caf9;"></i>' };
+        if (code >= 61 && code <= 65) return { desc: 'Yağmurlu', icon: '<i class="fas fa-cloud-showers-heavy" style="color: #1e88e5;"></i>' };
+        if (code >= 66 && code <= 67) return { desc: 'Dondurucu Yağmur', icon: '<i class="fas fa-snowflake" style="color: #4fc3f7;"></i>' };
+        if (code >= 71 && code <= 75) return { desc: 'Kar Yağışlı', icon: '<i class="fas fa-snowflake" style="color: #e1f5fe;"></i>' };
+        if (code === 77) return { desc: 'Kar Taneleri', icon: '<i class="fas fa-snowflake" style="color: #e1f5fe;"></i>' };
+        if (code >= 80 && code <= 82) return { desc: 'Sağanak Yağış', icon: '<i class="fas fa-cloud-showers-heavy" style="color: #1565c0;"></i>' };
+        if (code >= 85 && code <= 86) return { desc: 'Kar Sağanağı', icon: '<i class="fas fa-snowflake" style="color: #b3e5fc;"></i>' };
+        if (code === 95) return { desc: 'Fırtınalı', icon: '<i class="fas fa-bolt" style="color: #fdd835;"></i>' };
+        if (code >= 96 && code <= 99) return { desc: 'Dolu Fırtınası', icon: '<i class="fas fa-cloud-meatball" style="color: #90a4ae;"></i>' };
+        return { desc: 'Bilinmiyor', icon: '<i class="fas fa-question" style="color: #667781;"></i>' };
+    }
+
+    // YouTube Embed Fonksiyonu
+    function embedVideo() {
+        const url = document.getElementById('youtubeInput').value.trim();
+        if (!url) return;
+        
+        let videoId = '';
+        // Basit regex ile video ID'sini bul
+        const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
+        const match = url.match(regExp);
+
+        if (match && match[2].length === 11) {
+            videoId = match[2];
+            socket.emit('update custom page data', { youtubeVideoId: videoId });
+        } else {
+            alert('Geçersiz YouTube linki.');
+        }
+    }
+
+    function removeVideo() {
+        if (confirm('Videoyu kaldırmak istediğinize emin misiniz?')) {
+            socket.emit('update custom page data', { youtubeVideoId: '' });
+            document.getElementById('youtubeInput').value = '';
+        }
+    }
+
+    // Spotify Modal Fonksiyonları
+    function openSpotifyModal() {
+        document.getElementById('spotifyModal').style.display = 'flex';
+    }
+
+    function closeSpotifyModal() {
+        document.getElementById('spotifyModal').style.display = 'none';
+    }
+
+    // Instagram Modal Fonksiyonları
+    function openInstagramModal() {
+        document.getElementById('instagramModal').style.display = 'flex';
+    }
+
+    function closeInstagramModal() {
+        document.getElementById('instagramModal').style.display = 'none';
+    }
+
+    // YouTube Modal Fonksiyonları
+    function openYoutubeModal() {
+        document.getElementById('youtubeModal').style.display = 'flex';
+    }
+
+    function closeYoutubeModal() {
+        document.getElementById('youtubeModal').style.display = 'none';
+    }
+
+    // Spotify Fonksiyonları
+    function embedSpotify() {
+        const url = document.getElementById('spotifyInput').value.trim();
+        if (!url) return;
+        
+        // https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M
+        const regExp = /open\.spotify\.com\/(playlist|track|album|artist)\/([a-zA-Z0-9]+)/;
+        const match = url.match(regExp);
+
+        if (match) {
+            const type = match[1];
+            const id = match[2];
+            const embedUrl = `https://open.spotify.com/embed/${type}/${id}?utm_source=generator`;
+            socket.emit('update custom page data', { spotifyEmbedUrl: embedUrl });
+        } else {
+            alert('Geçersiz Spotify linki.');
+        }
+    }
+
+    function removeSpotify() {
+        if (confirm('Spotify içeriğini kaldırmak istediğinize emin misiniz?')) {
+            socket.emit('update custom page data', { spotifyEmbedUrl: '' });
+            document.getElementById('spotifyInput').value = '';
+        }
+    }
+
+    // Instagram Functions
+    function embedInstagram() {
+        const url = document.getElementById('instagramInput').value.trim();
+        if (!url) return;
+
+        // A simple check for instagram.com/p/ or /reel/
+        if (url.includes('instagram.com/p/') || url.includes('instagram.com/reel/')) {
+            // The URL itself is the permalink
+            socket.emit('update custom page data', { instagramPostUrl: url });
+        } else {
+            alert('Geçersiz Instagram gönderi linki. Link "instagram.com/p/..." veya "instagram.com/reel/..." şeklinde olmalıdır.');
+        }
+    }
+
+    function removeInstagram() {
+        if (confirm('Instagram gönderisini kaldırmak istediğinize emin misiniz?')) {
+            socket.emit('update custom page data', { instagramPostUrl: '' });
+            document.getElementById('instagramInput').value = '';
+        }
+    }
+
+    // Not Fonksiyonları
+    function addNote() {
+        const input = document.getElementById('noteInput');
+        const text = input.value.trim();
+        if (!text) return;
+        
+        if (!notes) notes = [];
+        notes.push({ text, date: new Date().toISOString() });
+        renderNotes();
+        socket.emit('update custom page data', { notes: notes });
+        input.value = '';
+    }
+
+    function deleteNote(index) {
+        if (!notes) return;
+        notes.splice(index, 1);
+        renderNotes();
+        socket.emit('update custom page data', { notes: notes });
+    }
+
+    function renderNotes() {
+        const list = document.getElementById('notesList');
+        if (!list) return;
+        list.innerHTML = '';
+        if (!notes || notes.length === 0) {
+            list.innerHTML = '<div style="text-align:center; color:#999;">Henüz not yok.</div>';
+            return;
+        }
+        notes.forEach((note, index) => {
+            const date = new Date(note.date).toLocaleDateString('tr-TR');
+            list.innerHTML += `
+                <div class="note-item">
+                    <i class="fas fa-times note-delete" onclick="deleteNote(${index})"></i>
+                    <div style="white-space: pre-wrap;">${note.text}</div>
+                    <div style="font-size: 11px; color: #999; margin-top: 5px; text-align: right;">${date}</div>
+                </div>
+            `;
+        });
+    }
+
+    // Geri Sayım Fonksiyonu
+    function addCountdown() {
+        const title = document.getElementById('newCountdownTitle').value.trim();
+        const date = document.getElementById('newCountdownDate').value;
+        
+        if (!title || !date) return alert('Lütfen başlık ve tarih girin.');
+        
+        if (!countdowns) countdowns = [];
+        countdowns.push({ id: Date.now(), title, date });
+        socket.emit('update custom page data', { countdowns: countdowns });
+        renderCountdowns();
+        
+        document.getElementById('newCountdownTitle').value = '';
+        document.getElementById('newCountdownDate').value = '';
+    }
+
+    function deleteCountdown(id) {
+        if (!countdowns) return;
+        countdowns = countdowns.filter(c => c.id !== id);
+        socket.emit('update custom page data', { countdowns: countdowns });
+        renderCountdowns();
+    }
+
+    function renderCountdowns() {
+        const list = document.getElementById('countdownList');
+        if (!list) return;
+        list.innerHTML = '';
+        
+        // Önceki intervalları temizle
+        Object.values(countdownIntervals).forEach(clearInterval);
+        countdownIntervals = {};
+
+        if (!countdowns || countdowns.length === 0) {
+            list.innerHTML = '<div style="text-align:center; color:#999;">Henüz geri sayım yok.</div>';
+            return;
+        }
+
+        countdowns.forEach(cd => {
+            const div = document.createElement('div');
+            div.className = 'countdown-card';
+            div.innerHTML = `
+                <i class="fas fa-times" onclick="deleteCountdown(${cd.id})" style="position: absolute; top: 10px; right: 10px; cursor: pointer; color: #dc3545;"></i>
+                <h4 style="margin: 0; text-align: center; color: #111b21;">${cd.title}</h4>
+                <div id="timer-${cd.id}" class="countdown-timer"></div>
+                <div id="msg-${cd.id}" style="text-align: center; margin-top: 10px; color: #00a884; font-weight: bold; display: none;"></div>
+            `;
+            list.appendChild(div);
+            startSingleCountdown(cd.id, cd.date);
+        });
+        
+        // Renkleri uygula
+        applyCountdownStyles();
+    }
+
+    function startSingleCountdown(id, targetDate) {
+        const update = () => {
+            const now = new Date().getTime();
+            let distance = new Date(targetDate).getTime() - now;
+            const timerEl = document.getElementById(`timer-${id}`);
+            const msgEl = document.getElementById(`msg-${id}`);
+            
+            if (!timerEl) return;
+
+            let isPast = false;
+            if (distance < 0) {
+                // Eğer tarih geçmişteyse, ileriye doğru say (İlişki süresi vb. için)
+                distance = Math.abs(distance);
+                isPast = true;
+            }
+
+            if (isPast) {
+                msgEl.style.display = 'block';
+                msgEl.innerText = 'Geçen Süre ❤️';
+                msgEl.style.marginBottom = '5px';
+                msgEl.style.fontSize = '12px';
+            } else {
+                msgEl.style.display = 'none';
+            }
+
+            const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+            timerEl.innerHTML = `
+                <div class="countdown-item"><span class="countdown-number">${days}</span><span class="countdown-label">Gün</span></div>
+                <div class="countdown-item"><span class="countdown-number">${hours}</span><span class="countdown-label">Saat</span></div>
+                <div class="countdown-item"><span class="countdown-number">${minutes}</span><span class="countdown-label">Dk</span></div>
+                <div class="countdown-item"><span class="countdown-number">${seconds}</span><span class="countdown-label">Sn</span></div>
+            `;
+            applyCountdownStyles(); // Dinamik eklendiği için stilleri tekrar uygula
+        };
+        
+        update();
+        countdownIntervals[id] = setInterval(update, 1000);
+    }
+
+    function applyCountdownStyles() {
+        const settings = currentSettings || {};
+        document.querySelectorAll('.countdown-number').forEach(el => el.style.color = settings.countdownTitleColor || '#00a884');
+        document.querySelectorAll('.countdown-label').forEach(el => el.style.color = settings.countdownLabelColor || '#667781');
+        document.querySelectorAll('.countdown-item').forEach(el => el.style.backgroundColor = settings.countdownBgColor || '#f0f2f5');
+    }
+
+	// Galeri Fonksiyonları
+    async function uploadImages() {
+        const input = document.getElementById('galleryInput');
+        if (!input.files || input.files.length === 0) return alert('Lütfen resim seçin.');
+
+        const files = Array.from(input.files);
+        const uploadPromises = files.map(async file => {
+            const formData = new FormData();
+            formData.append('file', file);
+            try {
+                const res = await fetch('/upload', { method: 'POST', body: formData });
+                const data = await res.json();
+                return data.url;
+            } catch (e) {
+                console.error('Resim yükleme hatası:', e);
+                alert('Resim yüklenirken bir hata oluştu: ' + e.message);
+                return null;
+            }
+        });
+
+        const uploadedUrls = (await Promise.all(uploadPromises)).filter(url => url !== null);
+
+        if (!galleryImages) galleryImages = [];
+        galleryImages.push(...uploadedUrls);
+        socket.emit('update custom page data', { galleryImages: galleryImages });
+        renderGallery();
+    }
+
+    function renderGallery() {
+        const galleryDisplay = document.getElementById('galleryDisplay');
+        if (!galleryDisplay) return;
+        galleryDisplay.innerHTML = '';
+
+        if (!galleryImages || galleryImages.length === 0) {
+            galleryDisplay.innerHTML = '<div style="text-align:center; color:#999; grid-column: 1 / -1;">Henüz resim yok.</div>';
+            return;
+        }
+
+        // Show only the first few images as a preview
+        const previewImages = galleryImages.slice(-6).reverse(); // last 6 images
+
+        previewImages.forEach((url) => {
+            const imgContainer = document.createElement('a'); // Make it a link
+            imgContainer.href = `/gallery?username=${currentUsername}`;
+            imgContainer.innerHTML = `<img src="${url}" style="width: 100px; height: 100px; object-fit: cover; border-radius: 8px; cursor: pointer;">`;
+            galleryDisplay.appendChild(imgContainer);
+        });
+    }
+
+    // Pomodoro Fonksiyonları
+    let pomodoroTime = 25 * 60;
+    function startPomodoro() {
+        if (pomodoroInterval) clearInterval(pomodoroInterval);
+        pomodoroInterval = setInterval(() => {
+            pomodoroTime--;
+            if (pomodoroTime < 0) {
+                clearInterval(pomodoroInterval);
+                alert("Süre doldu!");
+                pomodoroTime = 25 * 60;
+            }
+            updatePomodoroDisplay();
+        }, 1000);
+    }
+    function resetPomodoro() {
+        clearInterval(pomodoroInterval);
+        pomodoroTime = 25 * 60;
+        updatePomodoroDisplay();
+    }
+    function updatePomodoroDisplay() {
+        const m = Math.floor(pomodoroTime / 60).toString().padStart(2, '0');
+        const s = (pomodoroTime % 60).toString().padStart(2, '0');
+        document.getElementById('pomodoroTimer').innerText = `${m}:${s}`;
+    }
+
+    // Hesap Makinesi Fonksiyonları
+    let calcVal = '';
+    function calcAppend(v) { calcVal += v; document.getElementById('calcDisplay').value = calcVal; }
+    function calcOperate(op) { calcVal += ' ' + op + ' '; document.getElementById('calcDisplay').value = calcVal; }
+    function calcClear() { calcVal = ''; document.getElementById('calcDisplay').value = ''; }
+    function calcResult() {
+        try {
+            calcVal = eval(calcVal).toString();
+            document.getElementById('calcDisplay').value = calcVal;
+        } catch {
+            document.getElementById('calcDisplay').value = 'Hata';
+            calcVal = '';
+        }
+    }
+
+    // Döviz Fonksiyonları
+    async function fetchCurrency() {
+        const list = document.getElementById('currencyList');
+        list.innerHTML = 'Yükleniyor...';
+        try {
+            const res = await fetch('https://api.exchangerate-api.com/v4/latest/TRY');
+            const data = await res.json();
+            const usd = (1 / data.rates.USD).toFixed(2);
+            const eur = (1 / data.rates.EUR).toFixed(2);
+            const gbp = (1 / data.rates.GBP).toFixed(2);
+            
+            list.innerHTML = `
+                <div class="currency-item"><span class="currency-code">USD / TRY</span><span class="currency-val">${usd} ₺</span></div>
+                <div class="currency-item"><span class="currency-code">EUR / TRY</span><span class="currency-val">${eur} ₺</span></div>
+                <div class="currency-item"><span class="currency-code">GBP / TRY</span><span class="currency-val">${gbp} ₺</span></div>
+            `;
+        } catch (e) {
+            list.innerHTML = '<div style="color:red; text-align:center;">Veri alınamadı.</div>';
+        }
+    }
+
+    // Günün Sözü Fonksiyonları
+    const loveQuotes = [
+        "Seni seviyorum.",
+        "Seninle her şey daha güzel.",
+        "İyi ki varsın.",
+        "Gülüşün dünyamı aydınlatıyor.",
+        "Sen benim en güzel şansımsın.",
+        "Kalbim seninle atıyor.",
+        "Sonsuza kadar seninle.",
+        "Sen benim her şeyimsin.",
+        "Aşkın en güzel hali sensin.",
+        "Gözlerinin içinde kaybolmak istiyorum."
+    ];
+
+    function refreshQuote() {
+        const randomIndex = Math.floor(Math.random() * loveQuotes.length);
+        const newQuote = loveQuotes[randomIndex];
+        socket.emit('update custom page data', { dailyQuote: newQuote });
+    }
+
+    // Ruh Hali Fonksiyonları
+    function updateMood(emoji, element) {
+        document.querySelectorAll('.mood-emoji').forEach(el => el.style.transform = 'scale(1)');
+        if (element) element.style.transform = 'scale(1.3)';
+        
+        const moodText = { '😍': 'Aşık', '😊': 'Mutlu', '😴': 'Yorgun', '😤': 'Sinirli', '🤒': 'Hasta' };
+        const text = moodText[emoji] || emoji;
+        const display = `${emoji} ${text}`;
+        
+        socket.emit('update custom page data', { currentMood: display });
+    }
+
+    // Tab Switching Logic
+    function switchTab(tabName) {
+        document.querySelectorAll('.settings-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        
+        event.currentTarget.classList.add('active');
+        document.getElementById('tab-' + tabName).classList.add('active');
+    }
+
+    // Settings Logic
+    function openSettingsModal() {
+        // Settings are now loaded from server, stored in currentSettings variable
+        const settings = currentSettings || {};
+        document.getElementById('settingTitle').value = settings.title || 'Özel Sayfa';
+        document.getElementById('settingCity').value = settings.defaultCity || '';
+        document.getElementById('settingColor').value = settings.themeColor || '#00a884';
+        document.getElementById('checkDarkMode').checked = settings.darkMode === true;
+        
+        document.getElementById('settingBgColor').value = settings.bgColor || '#f8f9fa';
+        document.getElementById('settingFont').value = settings.fontFamily || "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
+        document.getElementById('checkTodo').checked = settings.showTodo !== false;
+        document.getElementById('checkWeather').checked = settings.showWeather !== false;
+        document.getElementById('checkYoutube').checked = settings.showYoutube !== false;
+        document.getElementById('checkSpotify').checked = settings.showSpotify !== false;
+        document.getElementById('checkInstagram').checked = settings.showInstagram !== false;
+        document.getElementById('checkCountdown').checked = settings.showCountdown !== false;
+        document.getElementById('checkNotes').checked = settings.showNotes !== false;
+		document.getElementById('checkGallery').checked = settings.showGallery !== false;
+        document.getElementById('checkPomodoro').checked = settings.showPomodoro !== false;
+        document.getElementById('checkCalculator').checked = settings.showCalculator !== false;
+        document.getElementById('checkCurrency').checked = settings.showCurrency !== false;
+        document.getElementById('checkQuote').checked = settings.showQuote !== false;
+        document.getElementById('checkMood').checked = settings.showMood !== false;
+        document.getElementById('settingCountdownEndMessage').value = settings.countdownEndMessage || 'Süre Doldu! 🎉';
+        document.getElementById('settingCountdownTitleColor').value = settings.countdownTitleColor || '#00a884';
+        document.getElementById('settingCountdownLabelColor').value = settings.countdownLabelColor || '#667781';
+        document.getElementById('settingCountdownBgColor').value = settings.countdownBgColor || '#f0f2f5';
+
+        document.getElementById('settingsModal').style.display = 'flex';
+    }
+
+    function closeSettingsModal() {
+        document.getElementById('settingsModal').style.display = 'none';
+    }
+
+    function saveSettings() {
+        try {
+            // Helper functions to get values
+            const getVal = (id) => document.getElementById(id).value;
+            const getChk = (id) => document.getElementById(id).checked;
+
+            const newSettings = {
+                title: getVal('settingTitle'),
+                bgColor: getVal('settingBgColor'),
+                fontFamily: getVal('settingFont'),
+                defaultCity: getVal('settingCity'),
+                themeColor: getVal('settingColor'),
+                darkMode: getChk('checkDarkMode'),
+                showTodo: getChk('checkTodo'),
+                showWeather: getChk('checkWeather'),
+                showYoutube: getChk('checkYoutube'),
+                showSpotify: getChk('checkSpotify'),
+                showInstagram: getChk('checkInstagram'),
+                showCountdown: getChk('checkCountdown'),
+                showNotes: getChk('checkNotes'),
+				showGallery: getChk('checkGallery'),
+                showPomodoro: getChk('checkPomodoro'),
+                showCalculator: getChk('checkCalculator'),
+                showCurrency: getChk('checkCurrency'),
+                showQuote: getChk('checkQuote'),
+                showMood: getChk('checkMood'),
+                countdownEndMessage: getVal('settingCountdownEndMessage'),
+                countdownTitleColor: getVal('settingCountdownTitleColor'),
+                countdownLabelColor: getVal('settingCountdownLabelColor'),
+                countdownBgColor: getVal('settingCountdownBgColor')
+            };
+
+            // 1. Hemen ekranı güncelle (Sunucuyu bekleme)
+            const mergedSettings = Object.assign({}, currentSettings, newSettings);
+            applySettings(mergedSettings);
+
+            // 2. Sunucuya gönder
+            socket.emit('update custom page data', newSettings);
+            alert('Ayarlar başarıyla kaydedildi!');
+            closeSettingsModal();
+        } catch (e) {
+            console.error(e);
+            alert('Ayarlar kaydedilirken bir hata oluştu: ' + e.message);
+        }
+    }
+
+    function resetSettings() {
+        if (confirm('Tüm ayarları varsayılan değerlerine döndürmek istediğinize emin misiniz?')) {
+            const defaultSettings = {
+                title: 'Özel Sayfa',
+                bgColor: '#f8f9fa',
+                fontFamily: "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif",
+                defaultCity: 'Istanbul',
+                themeColor: '#00a884',
+                showTodo: true,
+                darkMode: false,
+                showWeather: true,
+                showYoutube: true,
+                showSpotify: true,
+                showInstagram: true,
+                showCountdown: true,
+                showNotes: true,
+                showGallery: true,
+                showPomodoro: true,
+                showCalculator: true,
+                showCurrency: true,
+                showQuote: true,
+                showMood: true,
+                countdownEndMessage: 'Süre Doldu! 🎉',
+                countdownTitleColor: '#00a884',
+                countdownLabelColor: '#667781',
+                countdownBgColor: '#f0f2f5'
+            };
+            socket.emit('update custom page data', defaultSettings);
+            closeSettingsModal();
+        }
+    }
+
+    function applySettings(settings) {
+        currentSettings = settings;
+        
+        if (settings.title) {
+            const pageTitle = document.querySelector('.page-title');
+            if (pageTitle) pageTitle.innerText = settings.title;
+            
+            const sidebarSubtitle = document.getElementById('sidebarSubtitle');
+            if (sidebarSubtitle) sidebarSubtitle.innerText = settings.title;
+            
+            document.title = settings.title + ' - WhatsApp Klonu';
+        }
+
+        if (settings.darkMode) {
+            document.body.classList.add('dark-mode');
+            document.querySelector('.main-content').style.backgroundColor = ''; // CSS'in devralması için temizle
+            document.querySelector('.sidebar').style.backgroundColor = '';
+        } else {
+            document.body.classList.remove('dark-mode');
+            if (settings.bgColor) document.querySelector('.main-content').style.backgroundColor = settings.bgColor;
+            if (settings.themeColor) document.querySelector('.sidebar').style.backgroundColor = settings.themeColor;
+        }
+
+        if (settings.fontFamily) document.body.style.fontFamily = settings.fontFamily;
+        
+        document.getElementById('boxTodo').style.display = (settings.showTodo !== false) ? 'block' : 'none';
+        document.getElementById('boxWeather').style.display = (settings.showWeather !== false) ? 'block' : 'none';
+        document.getElementById('youtubeMenuItem').style.display = (settings.showYoutube !== false) ? 'flex' : 'none';
+        document.getElementById('instagramMenuItem').style.display = (settings.showInstagram !== false) ? 'flex' : 'none';
+        document.getElementById('spotifyMenuItem').style.display = (settings.showSpotify !== false) ? 'flex' : 'none';
+        document.getElementById('boxCountdown').style.display = (settings.showCountdown !== false) ? 'block' : 'none';
+        document.getElementById('boxNotes').style.display = (settings.showNotes !== false) ? 'block' : 'none';
+        document.getElementById('boxGallery').style.display = (settings.showGallery !== false) ? 'block' : 'none';
+        document.getElementById('boxPomodoro').style.display = (settings.showPomodoro !== false) ? 'block' : 'none';
+        document.getElementById('boxCalculator').style.display = (settings.showCalculator !== false) ? 'block' : 'none';
+        document.getElementById('boxCurrency').style.display = (settings.showCurrency !== false) ? 'block' : 'none';
+        document.getElementById('boxQuote').style.display = (settings.showQuote !== false) ? 'block' : 'none';
+        document.getElementById('boxMood').style.display = (settings.showMood !== false) ? 'block' : 'none';
+
+        // Geri sayım mesajlarını güncelle (varsa)
+        document.querySelectorAll('[id^="msg-"]').forEach(el => el.innerText = settings.countdownEndMessage || 'Süre Doldu! 🎉');
+        applyCountdownStyles();
+        
+        if (settings.youtubeVideoId) {
+            document.getElementById('youtubeFrame').src = 'https://www.youtube.com/embed/' + settings.youtubeVideoId;
+            document.getElementById('videoContainer').style.display = 'block';
+        } else {
+            document.getElementById('videoContainer').style.display = 'none';
+        }
+
+        if (settings.spotifyEmbedUrl) {
+            document.getElementById('spotifyFrame').src = settings.spotifyEmbedUrl;
+            document.getElementById('spotifyContainer').style.display = 'block';
+        } else {
+            document.getElementById('spotifyContainer').style.display = 'none';
+        }
+
+        const instagramContainer = document.getElementById('instagramContainer');
+        if (settings.instagramPostUrl) {
+            instagramContainer.innerHTML = `
+                <blockquote class="instagram-media" data-instgrm-permalink="${settings.instagramPostUrl}" data-instgrm-version="14" style="margin: 1px auto; max-width: 540px; width: calc(100% - 2px);"></blockquote>
+            `;
+            // Check if instagram script is loaded
+            if (window.instgrm) {
+                window.instgrm.Embeds.process();
+            } else {
+                const script = document.createElement('script');
+                script.async = true;
+                script.src = "//www.instagram.com/embed.js";
+                document.body.appendChild(script);
+            }
+            instagramContainer.style.display = 'block';
+        } else {
+            instagramContainer.innerHTML = '';
+            instagramContainer.style.display = 'none';
+        }
+
+        // Kalp yağmuru durumunu uygula
+        updateHeartRainState(settings.isHeartRaining);
+
+        if (settings.showCurrency !== false) fetchCurrency();
+    }
+
+    // Sunucudan veri gelince güncelle
+    socket.on('custom page data', (data) => {
+        if (data.todos) {
+            todos = Array.isArray(data.todos) ? data.todos : [];
+            renderTodos();
+        }
+        
+        if (data.weatherCities) {
+            weatherCities = Array.isArray(data.weatherCities) ? data.weatherCities : [];
+            renderWeather();
+        }
+
+        if (data.notes) {
+            notes = Array.isArray(data.notes) ? data.notes : [];
+            renderNotes();
+        }
+
+        if (data.countdowns) {
+            countdowns = Array.isArray(data.countdowns) ? data.countdowns : [];
+            renderCountdowns();
+        }
+        
+        if (data.galleryImages) {
+            galleryImages = Array.isArray(data.galleryImages) ? data.galleryImages : [];
+            renderGallery();
+        }
+
+        if (data.currentMood) {
+            document.getElementById('moodDisplay').innerText = data.currentMood;
+        }
+
+        if (data.dailyQuote) {
+            document.getElementById('dailyQuoteText').innerText = `"${data.dailyQuote}"`;
+        }
+        
+        // Diğer ayarları uygula
+        applySettings(data);
+    });
+
+    socket.on('admin error', (msg) => {
+        alert('Hata: ' + msg);
+    });
+
+    // Bağlantı olayını en sona taşıdık ki dinleyiciler hazır olsun
+    socket.on('connect', () => {
+        socket.emit('join', currentUsername);
+        socket.emit('get custom page data');
+    });
+    
+    // Eğer sayfa yüklendiğinde zaten bağlıysa hemen veriyi iste
+    if (socket.connected) {
+        socket.emit('join', currentUsername);
+        socket.emit('get custom page data');
+    }
+
+    // Yapılacaklar Listesi için Sürükle-Bırak Özelliği
+    new Sortable(document.getElementById('todoList'), {
+        animation: 150,
+        onEnd: function (evt) {
+            const item = todos.splice(evt.oldIndex, 1)[0];
+            todos.splice(evt.newIndex, 0, item);
+            saveTodos();
+            renderTodos(); // İndeksleri güncellemek için yeniden oluştur
+        }
+    });
+</script>
+
+<!-- Spotify Modal -->
+<div id="spotifyModal" class="modal">
+    <div class="modal-content" style="width: 500px;">
+        <div class="modal-header">
+            <div class="modal-title"><i class="fab fa-spotify" style="color: #1db954; margin-right: 10px;"></i> Spotify Çalma Listesi</div>
+            <i class="fas fa-times close-btn" onclick="closeSpotifyModal()"></i>
+        </div>
+        <div style="display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap;">
+            <input type="text" id="spotifyInput" style="flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 5px;" placeholder="Spotify linki (Çalma listesi, Albüm, Şarkı)...">
+            <button onclick="embedSpotify()" style="padding: 10px 20px; background: #1db954; color: white; border: none; border-radius: 5px; cursor: pointer;">Ekle</button>
+            <button onclick="removeSpotify()" style="padding: 10px 20px; background: #dc3545; color: white; border: none; border-radius: 5px; cursor: pointer;">Kaldır</button>
+        </div>
+        <div id="spotifyContainer" style="display: none;">
+            <iframe id="spotifyFrame" style="border-radius:12px" src="" width="100%" height="352" frameBorder="0" allowfullscreen="" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+        </div>
+    </div>
+</div>
+
+<!-- Instagram Modal -->
+<div id="instagramModal" class="modal">
+    <div class="modal-content" style="width: 900px; max-width: 95vw;">
+        <div class="modal-header">
+            <div class="modal-title"><i class="fab fa-instagram" style="color: #e4405f; margin-right: 10px;"></i> Instagram Gönderisi</div>
+            <i class="fas fa-times close-btn" onclick="closeInstagramModal()"></i>
+        </div>
+        <div style="display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap;">
+            <div style="flex: 1; min-width: 300px;">
+                <div style="margin-bottom: 15px;">
+                    <label class="form-label">Gönderi Linki</label>
+                    <input type="text" id="instagramInput" class="form-input" placeholder="Instagram gönderi linki (p/ veya reel/)...">
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <button onclick="embedInstagram()" style="flex: 1; padding: 10px; background: #e4405f; color: white; border: none; border-radius: 5px; cursor: pointer;">Görüntüle</button>
+                    <button onclick="removeInstagram()" style="flex: 1; padding: 10px; background: #dc3545; color: white; border: none; border-radius: 5px; cursor: pointer;">Kaldır</button>
+                </div>
+            </div>
+            <div style="flex: 1; display: flex; justify-content: center; background: #f8f9fa; border-radius: 8px; padding: 10px; min-height: 400px; align-items: center;">
+                <div id="instagramContainer" style="width: 100%; max-width: 400px; display: none;">
+                    <!-- Embed will be generated here by JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- YouTube Modal -->
+<div id="youtubeModal" class="modal">
+    <div class="modal-content" style="width: 800px; max-width: 95vw;">
+        <div class="modal-header">
+            <div class="modal-title"><i class="fab fa-youtube" style="color: #ff0000; margin-right: 10px;"></i> YouTube</div>
+            <i class="fas fa-times close-btn" onclick="closeYoutubeModal()"></i>
+        </div>
+        <div style="display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap;">
+            <input type="text" id="youtubeInput" style="flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 5px;" placeholder="YouTube video linki yapıştırın...">
+            <button onclick="embedVideo()" style="padding: 10px 20px; background: #ff0000; color: white; border: none; border-radius: 5px; cursor: pointer;">İzle</button>
+            <button onclick="removeVideo()" style="padding: 10px 20px; background: #dc3545; color: white; border: none; border-radius: 5px; cursor: pointer;">Kaldır</button>
+        </div>
+        <div id="videoContainer" style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; display: none; border-radius: 8px; background: #000;">
+            <iframe id="youtubeFrame" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0;" src="" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+        </div>
+    </div>
+</div>
+
+<button id="heartRainBtn" onclick="toggleHeartRain()" title="Kalp Yağmuru" style="position:fixed; bottom:20px; left:20px; z-index:10000; background:linear-gradient(45deg,#ff416c,#ff4b2b); border:none; border-radius:50%; width:46px; height:46px; color:white; font-size:20px; cursor:pointer; box-shadow:0 4px 15px rgba(255,65,108,0.4); display:flex; align-items:center; justify-content:center;">
+    <i class="fas fa-heart"></i>
+</button>
+
+</body>
+</html>

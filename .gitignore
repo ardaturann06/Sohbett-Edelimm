@@ -1,0 +1,27 @@
+# Kullanıcı verileri (hassas)
+users.json
+profiles.json
+profiles 2.json
+messages.json
+friends.json
+groups.json
+events.json
+gallery.json
+server-settings.json
+
+# Yüklemeler
+uploads/
+uploads 2/
+uploads 3/
+
+# Node
+node_modules/
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Env
+.env
+*.env

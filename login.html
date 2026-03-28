@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Giriş Yap - WhatsApp</title>
+    <link rel="icon" href="https://cdn-icons-png.flaticon.com/512/134/134914.png" type="image/png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="manifest" href="/manifest.json">
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            background-color: #d1d7db;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+        .header-strip {
+            background-color: #00a884;
+            height: 220px;
+            width: 100%;
+            position: absolute;
+            top: 0;
+            z-index: 0;
+        }
+        .header-content {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px 20px;
+            display: flex;
+            align-items: center;
+            color: white;
+            font-weight: 600;
+            font-size: 14px;
+            position: relative;
+            z-index: 1;
+            gap: 10px;
+        }
+        .header-content i {
+            font-size: 32px;
+        }
+        .main-content {
+            z-index: 1;
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+            padding-top: 0;
+        }
+        .card {
+            background-color: white;
+            width: 100%;
+            max-width: 900px;
+            height: 70vh;
+            min-height: 500px;
+            border-radius: 3px;
+            box-shadow: 0 17px 50px 0 rgba(11,20,26,.19), 0 12px 15px 0 rgba(11,20,26,.24);
+            display: flex;
+            overflow: hidden;
+        }
+        .login-section {
+            flex: 1;
+            padding: 50px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        .qr-section {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-left: 1px solid #e9edef;
+            background-color: #fff;
+            flex-direction: column;
+        }
+        h2 {
+            font-weight: 300;
+            color: #41525d;
+            margin-bottom: 40px;
+            font-size: 28px;
+        }
+        .input-group {
+            width: 100%;
+            max-width: 300px;
+            margin-bottom: 25px;
+        }
+        .input-group input {
+            width: 100%;
+            padding: 10px 0;
+            border: none;
+            border-bottom: 2px solid #00a884;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .btn {
+            background-color: #00a884;
+            color: white;
+            border: none;
+            padding: 10px 40px;
+            border-radius: 3px;
+            font-size: 16px;
+            cursor: pointer;
+            font-weight: 500;
+            margin-top: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        .btn:hover {
+            background-color: #008f6f;
+        }
+        .link {
+            margin-top: 30px;
+            color: #00a884;
+            text-decoration: none;
+            font-size: 14px;
+        }
+        @media (max-width: 800px) {
+            .card { max-width: 400px; height: auto; flex-direction: column; }
+            .qr-section { display: none; }
+            .header-strip { height: 100px; }
+        }
+        .avatar-preview {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin-bottom: 20px;
+            border: 4px solid #00a884;
+            background-color: #dfe1e5;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="header-strip"></div>
+    <div class="header-content" id="headerTitle">
+        <i class="fab fa-whatsapp"></i> Sohbetmii Etsekk
+    </div>
+    
+    <div class="main-content">
+        <div class="card">
+            <div class="login-section">
+                <h2>Giriş Yap</h2>
+                <img id="userAvatar" src="" class="avatar-preview">
+                <form action="/login" method="POST" style="width: 100%; display: flex; flex-direction: column; align-items: center;">
+                    <div class="input-group">
+                        <input type="text" name="username" placeholder="Kullanıcı Adı" required autocomplete="off">
+                    </div>
+                    <div class="input-group">
+                        <input type="password" name="password" placeholder="Şifre" required>
+                    </div>
+                    <button type="submit" class="btn">Giriş Yap</button>
+                </form>
+                <a href="/register" class="link">Hesabın yok mu? Kayıt Ol</a>
+            </div>
+            <div class="qr-section">
+                <div id="qrCodeContainer" style="width: 200px; height: 200px; display: flex; justify-content: center; align-items: center; background: white;">
+                    <i class="fas fa-spinner fa-spin" style="font-size: 40px; color: #00a884;"></i>
+                </div>
+                <div style="margin-top: 30px; color: #54656f; font-size: 14px; text-align: center;">
+                    Bilgisayarınızda WhatsApp kullanın<br>
+                    <span style="font-size: 12px; color: #8696a0;">(QR Kodu ile Giriş)</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const usernameInput = document.querySelector('input[name="username"]');
+        const avatarImg = document.getElementById('userAvatar');
+        let timeout = null;
+        const socket = io();
+
+        // QR Kodunu İste
+        socket.on('connect', () => {
+            socket.emit('get login qr');
+        });
+
+        socket.on('login qr', (data) => {
+            const container = document.getElementById('qrCodeContainer');
+            container.innerHTML = `<img src="${data.url}" style="width: 100%; height: 100%; object-fit: contain;" title="Token: ${data.token}">`;
+            // Test için token'ı konsola da yazalım
+            console.log('Giriş Tokeni:', data.token);
+        });
+
+        socket.on('qr login success', (username) => {
+            window.location.href = '/choice?username=' + encodeURIComponent(username);
+        });
+
+        // Site Tasarımını Çek
+        fetch('/api/site-design')
+            .then(res => res.json())
+            .then(design => {
+                document.title = design.title + ' - Giriş';
+                document.getElementById('headerTitle').innerHTML = `<i class="fab fa-whatsapp"></i> ${design.title.toUpperCase()}`;
+                document.querySelector('.header-strip').style.backgroundColor = design.headerColor;
+                document.body.style.backgroundColor = design.backgroundColor;
+                // Buton rengini de uyumlu yap
+                document.querySelector('.btn').style.backgroundColor = design.headerColor;
+            });
+
+        usernameInput.addEventListener('input', function() {
+            const username = this.value.trim();
+            clearTimeout(timeout);
+
+            if (username.length > 0) {
+                timeout = setTimeout(() => {
+                    fetch('/api/user-info/' + username)
+                        .then(response => response.json())
+                        .then(data => {
+                            avatarImg.src = data.avatar || ('https://ui-avatars.com/api/?name=' + username + '&background=random');
+                            avatarImg.style.display = 'block';
+                        });
+                }, 500);
+            } else {
+                avatarImg.style.display = 'none';
+            }
+        });
+
+        // PWA Service Worker Kaydı
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/sw.js');
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>WhatsApp Mobil</title>
+    <link rel="icon" href="https://cdn-icons-png.flaticon.com/512/134/134914.png" type="image/png">
+    <meta name="theme-color" content="#00a884">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Helvetica, Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background-color: #fff; height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+        
+        /* Ana Yapı */
+        .app-container { width: 100%; height: 100%; position: relative; overflow: hidden; }
+        
+        /* Sidebar (Kişi Listesi) */
+        .sidebar { width: 100%; height: 100%; display: flex; flex-direction: column; background-color: #fff; position: absolute; top: 0; left: 0; z-index: 10; transition: transform 0.3s ease; }
+        .sidebar.hidden { transform: translateX(-30%); opacity: 0; pointer-events: none; }
+        
+        /* Chat Area (Sohbet Ekranı) */
+        .chat-area { width: 100%; height: 100%; display: flex; flex-direction: column; background-color: #efeae2; position: absolute; top: 0; left: 0; z-index: 20; transform: translateX(100%); transition: transform 0.3s ease; }
+        .chat-area.active { transform: translateX(0); }
+        
+        /* Headerlar */
+        .header, .chat-header { background-color: #f0f2f5; padding: 0 15px; height: 60px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #e9edef; flex-shrink: 0; z-index: 25; }
+        .chat-header { background-color: #f0f2f5; box-shadow: 0 1px 2px rgba(0,0,0,0.05); border-bottom: none; }
+        
+        .user-avatar { width: 45px; height: 45px; border-radius: 50%; background-color: #dfe1e5; display: flex; justify-content: center; align-items: center; overflow: hidden; color: #fff; font-size: 20px; flex-shrink: 0; }
+        .user-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        
+        .header-icons { display: flex; gap: 15px; }
+        .icon-btn { background: none; border: none; font-size: 20px; color: #54656f; cursor: pointer; padding: 5px; }
+        
+        /* Arama ve Liste */
+        .search-bar { padding: 10px; background: #fff; border-bottom: 1px solid #f0f2f5; }
+        .search-input { width: 100%; padding: 8px 15px; border-radius: 8px; border: none; background-color: #f0f2f5; outline: none; font-size: 15px; }
+        .contact-list { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+        
+        .contact { display: flex; align-items: center; padding: 15px; border-bottom: 1px solid #f0f2f5; cursor: pointer; transition: background-color 0.2s; }
+        .contact:active { background-color: #f5f5f5; }
+        .contact-info { margin-left: 15px; flex: 1; overflow: hidden; }
+        .contact-name { font-size: 16px; color: #111b21; font-weight: 500; margin-bottom: 3px; }
+        .last-message { font-size: 14px; color: #667781; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .contact-header-row { display: flex; justify-content: space-between; }
+        .message-time-sidebar { font-size: 12px; color: #667781; }
+        
+        /* Sohbet İçeriği */
+        .messages-container { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; background-image: url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png'); background-size: cover; -webkit-overflow-scrolling: touch; }
+        
+        .message { max-width: 80%; padding: 8px 12px; border-radius: 12px; margin-bottom: 8px; position: relative; font-size: 15px; line-height: 1.4; box-shadow: 0 1px 0.5px rgba(0,0,0,0.13); word-wrap: break-word; }
+        .message.incoming { background-color: #fff; align-self: flex-start; border-top-left-radius: 0; }
+        .message.outgoing { background-color: #d9fdd3; align-self: flex-end; border-top-right-radius: 0; }
+        
+        /* Mesaj Kuyrukları (Tails) */
+        .message.incoming::before {
+            content: ""; position: absolute; top: 0; left: -8px; width: 0; height: 0;
+            border: 8px solid transparent; border-top-color: #fff; border-right-color: #fff; border-bottom: 0;
+        }
+        .message.outgoing::before {
+            content: ""; position: absolute; top: 0; right: -8px; width: 0; height: 0;
+            border: 8px solid transparent; border-top-color: #d9fdd3; border-left-color: #d9fdd3; border-bottom: 0;
+        }
+        
+        .message-info { float: right; margin-top: 2px; margin-left: 8px; display: flex; align-items: center; gap: 3px; }
+        .message-time { font-size: 11px; color: #667781; }
+        .message-status { font-size: 11px; color: #8696a0; }
+        .message-status.read { color: #53bdeb; }
+        
+        /* Input Alanı */
+        .chat-input-area { background-color: #f0f2f5; padding: 5px 10px; display: flex; align-items: center; min-height: 60px; flex-shrink: 0; }
+        .input-box { flex: 1; padding: 12px 15px; border-radius: 24px; border: none; outline: none; margin: 0 8px; font-size: 16px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        
+        /* Geri Butonu */
+        .mobile-back-btn { font-size: 24px; color: #54656f; margin-right: 10px; cursor: pointer; padding: 5px; }
+        
+        /* Diğer Bileşenler */
+        .chat-image { max-width: 100%; border-radius: 8px; margin-top: 5px; }
+        .unread-badge { background-color: #25d366; color: white; min-width: 20px; height: 20px; border-radius: 10px; display: flex; justify-content: center; align-items: center; font-size: 12px; padding: 0 5px; margin-top: 5px; }
+        
+        /* Modallar */
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); justify-content: center; align-items: center; }
+        .modal-content { background: white; width: 90%; max-height: 80%; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+        .group-modal-body { padding: 20px; }
+        
+        /* Floating Action Button */
+        .fab-btn { position: absolute; bottom: 20px; right: 20px; width: 56px; height: 56px; background-color: #00a884; color: white; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 24px; box-shadow: 0 4px 10px rgba(0,0,0,0.3); cursor: pointer; z-index: 15; border: none; transition: transform 0.2s; }
+        .fab-btn:active { transform: scale(0.95); }
+
+        /* Dark Mode */
+        body.dark-mode { background-color: #111b21; }
+        body.dark-mode .sidebar, body.dark-mode .header, body.dark-mode .search-bar { background-color: #111b21; border-color: #222d36; }
+        body.dark-mode .contact-name, body.dark-mode .icon-btn { color: #e9edef; }
+        body.dark-mode .contact:active { background-color: #202c33; }
+        body.dark-mode .search-input { background-color: #202c33; color: #e9edef; }
+        body.dark-mode .chat-area { background-color: #0b141a; }
+        body.dark-mode .chat-header, body.dark-mode .chat-input-area { background-color: #202c33; border-color: #222d36; }
+        body.dark-mode .message.incoming { background-color: #202c33; color: #e9edef; }
+        body.dark-mode .message.outgoing { background-color: #005c4b; color: #e9edef; }
+        body.dark-mode .message.incoming::before { border-top-color: #202c33; border-right-color: #202c33; }
+        body.dark-mode .message.outgoing::before { border-top-color: #005c4b; border-left-color: #005c4b; }
+        body.dark-mode .input-box { background-color: #2a3942; color: #e9edef; }
+        body.dark-mode .mobile-back-btn { color: #e9edef; }
+        body.dark-mode .messages-container { background-image: none; background-color: #0b141a; }
+        body.dark-mode .fab-btn { background-color: #00a884; color: #fff; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <!-- Sidebar (Kişi Listesi) -->
+    <div class="sidebar">
+        <div class="header">
+            <div class="user-avatar" id="myAvatar" onclick="document.getElementById('avatarInput').click()">
+                <i class="fas fa-user"></i>
+            </div>
+            <input type="file" id="avatarInput" style="display: none;" accept="image/*">
+            <div class="header-icons">
+                <button class="icon-btn" onclick="window.location.href='/user-panel?username=' + encodeURIComponent(currentUsername)"><i class="fas fa-user-circle"></i></button>
+                <button class="icon-btn" onclick="openGroupModal()"><i class="fas fa-users"></i></button>
+                <button class="icon-btn" onclick="logout()"><i class="fas fa-sign-out-alt"></i></button>
+            </div>
+        </div>
+        <div class="search-bar">
+            <input type="text" id="searchInput" placeholder="Ara..." class="search-input">
+        </div>
+        <div class="contact-list">
+            <!-- Kişiler buraya gelecek -->
+        </div>
+        
+        <!-- Yeni Sohbet FAB -->
+        <button class="fab-btn" onclick="document.getElementById('searchInput').focus()"><i class="fas fa-comment-alt"></i></button>
+    </div>
+
+    <!-- Chat Area (Sohbet Ekranı) -->
+    <div class="chat-area">
+        <div class="chat-header">
+            <div style="display: flex; align-items: center;">
+                <i class="fas fa-arrow-left mobile-back-btn" onclick="backToSidebar()"></i>
+                <div class="user-avatar" id="chatHeaderAvatar"><i class="fas fa-user"></i></div>
+                <div style="margin-left: 10px;">
+                    <div class="contact-name" id="chatHeaderName">Kişi Adı</div>
+                    <div style="font-size: 12px; color: #667781;" id="chatHeaderStatus"></div>
+                </div>
+            </div>
+            <div class="header-icons">
+                <button class="icon-btn" onclick="triggerFileSelect()"><i class="fas fa-paperclip"></i></button>
+            </div>
+        </div>
+
+        <div class="messages-container" id="messagesContainer"></div>
+
+        <div class="chat-input-area">
+            <button class="icon-btn" id="plusBtn" onclick="triggerFileSelect()"><i class="fas fa-plus"></i></button>
+            <input type="text" id="messageInput" class="input-box" placeholder="Mesaj yazın">
+            <button class="icon-btn" id="sendButton"><i class="fas fa-paper-plane"></i></button>
+        </div>
+    </div>
+</div>
+
+<!-- Gizli Dosya Input -->
+<input type="file" id="globalFileInput" style="display: none;" onchange="handleFileUpload(this)">
+
+<!-- Grup Modalı -->
+<div id="groupModal" class="modal">
+    <div class="modal-content">
+        <div class="group-modal-body">
+            <h3 style="margin-bottom: 15px;">Yeni Grup</h3>
+            <input type="text" id="groupNameInput" placeholder="Grup Adı" class="input-box" style="width: 100%; border: 1px solid #ccc; margin-bottom: 10px;">
+            <div style="margin-bottom: 10px; font-weight: 500;">Katılımcılar:</div>
+            <div id="userSelectList" style="max-height: 200px; overflow-y: auto; border: 1px solid #eee; margin-bottom: 15px;"></div>
+            <div style="display: flex; gap: 10px;">
+                <button onclick="createGroup()" style="flex: 1; padding: 10px; background: #00a884; color: white; border: none; border-radius: 5px;">Oluştur</button>
+                <button onclick="document.getElementById('groupModal').style.display='none'" style="flex: 1; padding: 10px; background: #ccc; border: none; border-radius: 5px;">İptal</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+    const socket = io();
+    const urlParams = new URLSearchParams(window.location.search);
+    const currentUsername = urlParams.get('username');
+    
+    if (!currentUsername) window.location.href = '/login';
+
+    // Değişkenler
+    let currentRecipient = null;
+    let isCurrentChatGroup = false;
+    let userProfiles = {};
+    let allGroups = {};
+    let lastMessagesData = {};
+    const ENCRYPTION_KEY = "whatsapp-clone-demo-secret-key";
+
+    // Socket Bağlantısı
+    socket.on('connect', () => {
+        socket.emit('join', currentUsername);
+    });
+
+    socket.on('force disconnect', (msg) => {
+        alert(msg || 'Bağlantınız sonlandırıldı.');
+        window.location.href = '/login';
+    });
+
+    // Şifreleme Fonksiyonları
+    async function encryptMessageText(text) {
+        try { return CryptoJS.AES.encrypt(text, ENCRYPTION_KEY).toString(); } catch (e) { return text; }
+    }
+    async function decryptMessageText(ciphertext) {
+        try {
+            if (ciphertext.includes(':') && !ciphertext.startsWith('U2FsdGVkX1')) return "🔒 Şifreli Mesaj";
+            const bytes = CryptoJS.AES.decrypt(ciphertext, ENCRYPTION_KEY);
+            return bytes.toString(CryptoJS.enc.Utf8) || ciphertext;
+        } catch (e) { return "🔒 Şifreli Mesaj"; }
+    }
+
+    // UI Fonksiyonları
+    function backToSidebar() {
+        document.querySelector('.chat-area').classList.remove('active');
+        document.querySelector('.sidebar').classList.remove('hidden');
+        currentRecipient = null;
+    }
+
+    function startChat(id, isGroup, name = null, avatar = null) {
+        currentRecipient = id;
+        isCurrentChatGroup = isGroup;
+        
+        // UI Güncelle
+        let displayName = name || id;
+        if (!isGroup && userProfiles[id]?.isEmailVerified) {
+             displayName += ' <i class="fas fa-check-circle" style="color: #00a884; font-size: 14px; margin-left: 5px;"></i>';
+        }
+        document.getElementById('chatHeaderName').innerHTML = displayName;
+        const avatarHtml = avatar ? `<img src="${avatar}">` : (isGroup ? '<i class="fas fa-users"></i>' : '<i class="fas fa-user"></i>');
+        document.getElementById('chatHeaderAvatar').innerHTML = avatarHtml;
+        document.getElementById('messagesContainer').innerHTML = '';
+        
+        // Geçiş Animasyonu
+        document.querySelector('.sidebar').classList.add('hidden');
+        document.querySelector('.chat-area').classList.add('active');
+        
+        // Geçmişi İste
+        socket.emit('get history', { withUser: id, isGroup });
+    }
+
+    // Mesaj Gönderme
+    document.getElementById('sendButton').addEventListener('click', sendMessage);
+    async function sendMessage() {
+        const input = document.getElementById('messageInput');
+        const text = input.value.trim();
+        if (!text || !currentRecipient) return;
+
+        const encrypted = await encryptMessageText(text);
+        const msgId = Date.now() + '-' + Math.random().toString(36).substr(2, 9);
+        
+        const payload = { 
+            text: encrypted, 
+            from: currentUsername, 
+            id: msgId,
+            [isCurrentChatGroup ? 'groupId' : 'to']: currentRecipient 
+        };
+        
+        socket.emit(isCurrentChatGroup ? 'group message' : 'private message', payload);
+        appendMessage(text, 'outgoing', 'Sen', msgId);
+        input.value = '';
+        
+        // Sidebar güncelle
+        updateSidebarItem(currentRecipient, isCurrentChatGroup, encrypted, msgId);
+    }
+
+    async function appendMessage(text, type, sender, messageId) {
+        let content = text;
+        if (text.startsWith('IMAGE:')) content = `<img src="${text.substring(6)}" class="chat-image">`;
+        else if (text.startsWith('FILE:')) content = `📁 Dosya`;
+        
+        let timeString;
+        if (messageId) {
+            const timestamp = parseInt(messageId.split('-')[0]);
+            const date = new Date(timestamp);
+            timeString = date.getHours().toString().padStart(2, '0') + ':' + date.getMinutes().toString().padStart(2, '0');
+        } else {
+            timeString = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        }
+
+        const div = document.createElement('div');
+        div.className = `message ${type}`;
+        div.innerHTML = `
+            ${isCurrentChatGroup && type === 'incoming' ? `<div style="font-size:12px; font-weight:bold; color:#e542a3; margin-bottom:2px;">${sender}</div>` : ''}
+            <div>${content}</div>
+            <div class="message-info">
+                <span class="message-time">${timeString}</span>
+                ${type === 'outgoing' ? '<span class="message-status"><i class="fas fa-check"></i></span>' : ''}
+            </div>
+        `;
+        const container = document.getElementById('messagesContainer');
+        container.appendChild(div);
+        container.scrollTop = container.scrollHeight;
+    }
+
+    // Socket Dinleyicileri
+    socket.on('private message', async (data) => {
+        if (data.from === currentUsername) return;
+        const text = await decryptMessageText(data.text);
+        if (currentRecipient === data.from) {
+            appendMessage(text, 'incoming', data.from, data.id);
+        } else {
+            if (!document.getElementById('user-' + data.from)) addUserToSidebar(data.from);
+            updateSidebarItem(data.from, false, data.text, data.id, true);
+        }
+    });
+
+    socket.on('group message', async (data) => {
+        if (data.from === currentUsername) return;
+        const text = await decryptMessageText(data.text);
+        if (currentRecipient === data.groupId) {
+            appendMessage(text, 'incoming', data.from, data.id);
+        } else {
+            if (!document.getElementById('group-' + data.groupId) && allGroups[data.groupId]) {
+                addGroupToSidebar(data.groupId, allGroups[data.groupId]);
+            }
+            updateSidebarItem(data.groupId, true, data.text, data.id, true);
+        }
+    });
+
+    socket.on('history', async (msgs) => {
+        for (const msg of msgs) {
+            const text = await decryptMessageText(msg.text);
+            appendMessage(text, msg.from === currentUsername ? 'outgoing' : 'incoming', msg.from, msg.id);
+        }
+    });
+
+    // Liste Yönetimi
+    socket.on('user list', (users) => {
+        // Artık herkesi otomatik eklemiyoruz.
+    });
+
+    socket.on('my friends', (data) => {
+        if (data && data.friends) {
+            data.friends.forEach(f => {
+                if (!document.getElementById('user-' + f)) addUserToSidebar(f);
+            });
+        }
+    });
+
+    socket.on('last messages', (data) => {
+        // Mesajları eskiden yeniye sırala
+        const sortedEntries = Object.entries(data).sort(([, msgA], [, msgB]) => {
+            const timeA = msgA.id ? parseInt(msgA.id.split('-')[0]) : 0;
+            const timeB = msgB.id ? parseInt(msgB.id.split('-')[0]) : 0;
+            return timeA - timeB;
+        });
+
+        for (const [id, msg] of sortedEntries) {
+            const isGroup = msg.isGroup;
+            if (isGroup) {
+                if (!document.getElementById('group-' + id) && allGroups[id]) addGroupToSidebar(id, allGroups[id]);
+            } else {
+                if (!document.getElementById('user-' + id)) addUserToSidebar(id);
+            }
+            // Okunmamış mesajları sayma, sadece listeyi güncelle
+            updateSidebarItem(id, isGroup, msg.text, msg.id, false); 
+        }
+    });
+    
+    socket.on('group list', (groups) => {
+        allGroups = groups;
+        for (const id in groups) addGroupToSidebar(id, groups[id]);
+    });
+
+    socket.on('profile list', (data) => {
+        userProfiles = data.profiles;
+        // Avatarları güncelle
+        Object.keys(userProfiles).forEach(u => {
+            const el = document.getElementById('user-'+u);
+            if (el && userProfiles[u].avatar) {
+                el.querySelector('.user-avatar').innerHTML = `<img src="${userProfiles[u].avatar}">`;
+            }
+        });
+        if (userProfiles[currentUsername]?.avatar) {
+            document.getElementById('myAvatar').innerHTML = `<img src="${userProfiles[currentUsername].avatar}">`;
+        }
+    });
+
+    function addUserToSidebar(username) {
+        const div = document.createElement('div');
+        div.className = 'contact';
+        div.id = 'user-' + username;
+        let displayName = username;
+        if (userProfiles[username]?.isEmailVerified) {
+            displayName += ' <i class="fas fa-check-circle" style="color: #00a884; font-size: 12px; margin-left: 3px;"></i>';
+        }
+        div.innerHTML = `
+            <div class="user-avatar"><i class="fas fa-user"></i></div>
+            <div class="contact-info">
+                <div class="contact-header-row">
+                    <div class="contact-name">${displayName}</div>
+                    <div class="message-time-sidebar"></div>
+                </div>
+                <div class="last-message"></div>
+            </div>
+            <div class="unread-badge" style="display:none;">0</div>
+        `;
+        div.onclick = () => {
+            div.querySelector('.unread-badge').style.display = 'none';
+            div.querySelector('.unread-badge').innerText = '0';
+            const avatar = userProfiles[username]?.avatar ? `<img src="${userProfiles[username].avatar}">` : null;
+            startChat(username, false, username, avatar);
+        };
+        document.querySelector('.contact-list').appendChild(div);
+    }
+
+    function addGroupToSidebar(id, group) {
+        if (document.getElementById('group-'+id)) return;
+        const div = document.createElement('div');
+        div.className = 'contact';
+        div.id = 'group-' + id;
+        const avatarHtml = group.avatar ? `<img src="${group.avatar}">` : '<i class="fas fa-users"></i>';
+        div.innerHTML = `
+            <div class="user-avatar" style="background-color:#607d8b;">${avatarHtml}</div>
+            <div class="contact-info">
+                <div class="contact-header-row">
+                    <div class="contact-name">${group.name}</div>
+                    <div class="message-time-sidebar"></div>
+                </div>
+                <div class="last-message"></div>
+            </div>
+            <div class="unread-badge" style="display:none;">0</div>
+        `;
+        div.onclick = () => {
+            div.querySelector('.unread-badge').style.display = 'none';
+            div.querySelector('.unread-badge').innerText = '0';
+            const avatar = group.avatar ? `<img src="${group.avatar}">` : null;
+            startChat(id, true, group.name, avatar);
+        };
+        document.querySelector('.contact-list').appendChild(div);
+    }
+
+    async function updateSidebarItem(id, isGroup, text, msgId, unread) {
+        const elId = isGroup ? 'group-' + id : 'user-' + id;
+        const el = document.getElementById(elId);
+        if (el) {
+            let display = await decryptMessageText(text);
+            if (display.startsWith('IMAGE:')) display = '📷 Fotoğraf';
+            el.querySelector('.last-message').innerText = display;
+            
+            if (unread) {
+                const badge = el.querySelector('.unread-badge');
+                badge.innerText = (parseInt(badge.innerText) || 0) + 1;
+                badge.style.display = 'flex';
+            }
+            el.parentNode.insertBefore(el, el.parentNode.firstChild);
+        }
+    }
+
+    // Dosya Yükleme
+    window.triggerFileSelect = function() { document.getElementById('globalFileInput').click(); };
+    async function handleFileUpload(input) {
+        if (!input.files[0] || !currentRecipient) return;
+        const formData = new FormData();
+        formData.append('file', input.files[0]);
+        try {
+            const res = await fetch('/upload', { method: 'POST', body: formData });
+            const data = await res.json();
+            if (data.url) {
+                const msgText = data.mimetype.startsWith('image/') ? 'IMAGE:' + data.url : 'FILE:' + JSON.stringify({url:data.url, name:data.originalName});
+                const encrypted = await encryptMessageText(msgText);
+                const msgId = Date.now() + '-' + Math.random().toString(36).substr(2, 9);
+                const payload = { text: encrypted, from: currentUsername, id: msgId, [isCurrentChatGroup ? 'groupId' : 'to']: currentRecipient };
+                socket.emit(isCurrentChatGroup ? 'group message' : 'private message', payload);
+                appendMessage(msgText, 'outgoing', 'Sen', msgId);
+            }
+        } catch(e) { alert('Yükleme hatası'); }
+    }
+
+    // Grup Oluşturma
+    function openGroupModal() {
+        document.getElementById('groupModal').style.display = 'flex';
+        const list = document.getElementById('userSelectList');
+        list.innerHTML = '';
+        document.querySelectorAll('.contact[id^="user-"]').forEach(c => {
+            const name = c.querySelector('.contact-name').innerText;
+            if (name !== currentUsername) {
+                list.innerHTML += `<div style="padding:8px; border-bottom:1px solid #eee;"><input type="checkbox" value="${name}"> ${name}</div>`;
+            }
+        });
+    }
+    function createGroup() {
+        const name = document.getElementById('groupNameInput').value;
+        const members = Array.from(document.querySelectorAll('#userSelectList input:checked')).map(c => c.value);
+        if (name && members.length > 0) {
+            socket.emit('create group', { name, members });
+            document.getElementById('groupModal').style.display = 'none';
+        }
+    }
+    function logout() { localStorage.removeItem('lastChat'); window.location.href = '/login'; }
+    
+    // Dark Mode
+    if (localStorage.getItem('darkMode') === 'true') document.body.classList.add('dark-mode');
+
+    // PWA Service Worker Kaydı
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/sw.js');
+    }
+</script>
+</body>
+</html>

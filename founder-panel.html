@@ -1,0 +1,3329 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kurucu Paneli</title>
+    <link rel="icon" href="https://cdn-icons-png.flaticon.com/512/134/134914.png" type="image/png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --primary:       #4f8ef7;
+            --primary-dark:  #2563eb;
+            --accent:        #818cf8;
+            --bg:            #0f1117;
+            --surface:       #171b26;
+            --surface-2:     #1e2438;
+            --border:        #252d42;
+            --text:          #e2e8f0;
+            --text-muted:    #64748b;
+            --danger:        #ef4444;
+            --success:       #22c55e;
+            --warn:          #f59e0b;
+            --info:          #38bdf8;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            align-items: stretch;
+            padding: 24px;
+            scrollbar-width: thin;
+            scrollbar-color: var(--border) var(--bg);
+        }
+
+        /* Background mesh */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(ellipse 80% 50% at 20% -10%, rgba(79,142,247,0.12) 0%, transparent 60%),
+                radial-gradient(ellipse 60% 40% at 80% 110%, rgba(129,140,248,0.10) 0%, transparent 60%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ── Header ── */
+        .header {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 16px 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .header-icon {
+            width: 42px;
+            height: 42px;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            color: #fff;
+            box-shadow: 0 0 16px rgba(79,142,247,0.4);
+        }
+
+        .header h1 {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text);
+            letter-spacing: 0.3px;
+        }
+        .header h1 span {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-muted);
+            display: block;
+            margin-top: 2px;
+            letter-spacing: 0;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        #clock {
+            font-size: 13px;
+            color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
+            background: var(--surface-2);
+            padding: 6px 14px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        /* ── Buttons ── */
+        .btn {
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 8px 16px;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.2s;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            border-radius: 8px;
+            white-space: nowrap;
+        }
+        .btn:hover {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #fff;
+            box-shadow: 0 0 16px rgba(79,142,247,0.35);
+        }
+        .btn-primary {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #fff;
+        }
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            border-color: var(--primary-dark);
+        }
+        .btn-danger {
+            border-color: rgba(239,68,68,0.4);
+            color: var(--danger);
+        }
+        .btn-danger:hover {
+            background: var(--danger);
+            border-color: var(--danger);
+            color: #fff;
+            box-shadow: 0 0 16px rgba(239,68,68,0.35);
+        }
+
+        /* ── Panel Dropdown ── */
+        .panel-dropdown-wrap { position: relative; display: inline-block; }
+        .panel-dropdown-menu {
+            display: none;
+            position: absolute;
+            top: calc(100% + 8px);
+            right: 0;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+            min-width: 230px;
+            z-index: 999;
+            padding: 8px;
+            border-radius: 12px;
+        }
+        .panel-dropdown-menu.open { display: block; }
+        .panel-dropdown-menu a {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            color: var(--text);
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 500;
+            border-radius: 8px;
+            transition: all 0.15s;
+            margin-bottom: 2px;
+        }
+        .panel-dropdown-menu a:last-child { margin-bottom: 0; }
+        .panel-dropdown-menu a i { color: var(--primary); width: 16px; text-align: center; }
+        .panel-dropdown-menu a:hover { background: var(--surface-2); color: var(--primary); }
+
+        /* ── Layout ── */
+        .grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            flex: 1;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ── Cards ── */
+        .panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 22px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.3);
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .panel:hover {
+            border-color: rgba(79,142,247,0.3);
+            box-shadow: 0 4px 32px rgba(0,0,0,0.4);
+        }
+        .panel h2 {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin-bottom: 16px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .panel h2 i { color: var(--primary); }
+
+        /* ── Terminal ── */
+        #terminal {
+            flex: 1;
+            background: #0b0e18;
+            color: #c9d1e9;
+            padding: 16px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            overflow-y: scroll;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            margin-bottom: 12px;
+            scrollbar-width: thin;
+            scrollbar-color: var(--border) #0b0e18;
+        }
+        .cmd-input {
+            width: 100%;
+            background: #0b0e18;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text);
+            padding: 12px 16px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .cmd-input::placeholder { color: var(--text-muted); }
+        .cmd-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79,142,247,0.15);
+        }
+
+        /* ── Stat Rows ── */
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .stat-row:last-child { border-bottom: none; }
+        .stat-label { color: var(--text-muted); font-size: 13px; }
+        .stat-value { color: var(--text); font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; }
+
+        /* ── Stat badge colors ── */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 3px 10px;
+            border-radius: 20px;
+        }
+        .badge-blue  { background: rgba(79,142,247,0.15); color: var(--primary); }
+        .badge-green { background: rgba(34,197,94,0.15);  color: var(--success); }
+        .badge-warn  { background: rgba(245,158,11,0.15); color: var(--warn); }
+
+        /* ── Action Buttons ── */
+        .action-list { display: flex; flex-direction: column; gap: 8px; }
+        .action-btn { text-align: left; width: 100%; justify-content: flex-start; }
+        .action-btn i { width: 18px; text-align: center; }
+
+        /* ── Terminal link ── */
+        .terminal-link {
+            color: var(--primary);
+            text-decoration: underline;
+            cursor: pointer;
+            font-weight: 600;
+            display: inline-block;
+            margin: 4px 0;
+        }
+        .terminal-link:hover { color: var(--accent); }
+
+        /* ── Log Colors ── */
+        .log-user    { color: #c9d1e9; }
+        .log-error   { color: var(--danger); }
+        .log-success { color: var(--success); }
+        .log-system  { color: var(--info); }
+        .log-warn    { color: var(--warn); }
+        .log-info    { color: var(--text-muted); }
+
+        /* ── Scrollbar ── */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #3a4460; }
+
+        /* ── Stat Cards Row ── */
+        .stat-cards {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 20px;
+            position: relative;
+            z-index: 1;
+        }
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 18px 20px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+            transition: border-color 0.2s;
+            min-width: 0;
+        }
+        .stat-card:hover { border-color: rgba(79,142,247,0.3); }
+        .stat-card-icon {
+            width: 44px; height: 44px;
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px; flex-shrink: 0;
+        }
+        .sci-blue   { background: rgba(79,142,247,0.15); color: var(--primary); }
+        .sci-green  { background: rgba(34,197,94,0.15);  color: var(--success); }
+        .sci-warn   { background: rgba(245,158,11,0.15); color: var(--warn); }
+        .sci-purple { background: rgba(129,140,248,0.15); color: var(--accent); }
+        .stat-card-body { display: flex; flex-direction: column; min-width: 0; }
+        .stat-card-value { font-size: 22px; font-weight: 700; color: var(--text); line-height: 1; }
+        .stat-card-label { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+        /* ── Progress Bars ── */
+        .progress-wrap { margin-top: 6px; }
+        .progress-bar {
+            height: 4px;
+            background: var(--surface-2);
+            border-radius: 99px;
+            overflow: hidden;
+            margin-top: 4px;
+        }
+        .progress-fill {
+            height: 100%;
+            border-radius: 99px;
+            transition: width 0.6s ease;
+        }
+        .pf-blue   { background: linear-gradient(90deg, var(--primary), var(--accent)); }
+        .pf-green  { background: linear-gradient(90deg, var(--success), #4ade80); }
+        .pf-warn   { background: linear-gradient(90deg, var(--warn), #fbbf24); }
+        .pf-danger { background: linear-gradient(90deg, var(--danger), #f87171); }
+
+        /* ── Notification Badge ── */
+        .notif-wrap { position: relative; display: inline-flex; }
+        .notif-badge {
+            position: absolute;
+            top: -5px; right: -5px;
+            background: var(--danger);
+            color: #fff;
+            font-size: 10px;
+            font-weight: 700;
+            min-width: 18px;
+            height: 18px;
+            border-radius: 99px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 0 4px;
+            border: 2px solid var(--surface);
+        }
+        .notif-badge.show { display: flex; }
+
+        /* ── Notification Dropdown ── */
+        .notif-dropdown {
+            display: none;
+            position: absolute;
+            top: calc(100% + 10px);
+            right: 0;
+            width: 300px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+            z-index: 1000;
+            overflow: hidden;
+        }
+        .notif-dropdown.open { display: block; }
+        .notif-dropdown-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .notif-clear-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 11px;
+            cursor: pointer;
+            padding: 2px 6px;
+            border-radius: 4px;
+            transition: color 0.15s;
+        }
+        .notif-clear-btn:hover { color: var(--danger); }
+        .notif-list { max-height: 280px; overflow-y: auto; }
+        .notif-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 11px 16px;
+            border-bottom: 1px solid var(--border);
+            font-size: 12px;
+            transition: background 0.15s;
+        }
+        .notif-item:last-child { border-bottom: none; }
+        .notif-item:hover { background: var(--surface-2); }
+        .notif-icon {
+            width: 28px; height: 28px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 11px;
+            flex-shrink: 0;
+        }
+        .ni-green { background: rgba(34,197,94,0.15); color: var(--success); }
+        .ni-red   { background: rgba(239,68,68,0.15);  color: var(--danger); }
+        .ni-blue  { background: rgba(79,142,247,0.15); color: var(--primary); }
+        .ni-warn  { background: rgba(245,158,11,0.15); color: var(--warn); }
+        .notif-text { color: var(--text); line-height: 1.4; flex: 1; }
+        .notif-time { color: var(--text-muted); font-size: 10px; margin-top: 2px; }
+        .notif-empty {
+            padding: 30px;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 12px;
+        }
+
+        /* ── Online User List ── */
+        .user-list { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; flex: 1; min-height: 80px; }
+        .user-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 10px;
+            border-radius: 8px;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            transition: border-color 0.15s;
+        }
+        .user-item:hover { border-color: rgba(79,142,247,0.3); }
+        .user-avatar {
+            width: 28px; height: 28px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            display: flex; align-items: center; justify-content: center;
+            font-size: 11px; font-weight: 700; color: #fff; flex-shrink: 0;
+        }
+        .user-name { font-size: 13px; font-weight: 500; flex: 1; }
+        .user-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); flex-shrink: 0; }
+        .user-actions { display: flex; gap: 4px; }
+        .user-btn {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            width: 26px; height: 26px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 11px;
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.15s;
+        }
+        .user-btn:hover { background: var(--danger); border-color: var(--danger); color: #fff; }
+        .user-btn.info:hover { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+        /* ── Activity Feed ── */
+        .activity-feed { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; flex: 1; min-height: 80px; max-height: 220px; }
+        .activity-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .activity-item:last-child { border-bottom: none; }
+        .activity-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            margin-top: 4px;
+            flex-shrink: 0;
+        }
+        .ad-green  { background: var(--success); }
+        .ad-red    { background: var(--danger); }
+        .ad-blue   { background: var(--primary); }
+        .ad-warn   { background: var(--warn); }
+        .activity-text { font-size: 12px; line-height: 1.5; flex: 1; }
+        .activity-time { font-size: 11px; color: var(--text-muted); flex-shrink: 0; }
+
+        /* ── Search Panel ── */
+        .search-row { display: flex; gap: 8px; margin-bottom: 12px; }
+        .search-input {
+            flex: 1;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            padding: 9px 14px;
+            font-family: 'Inter', sans-serif;
+            font-size: 13px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .search-input::placeholder { color: var(--text-muted); }
+        .search-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79,142,247,0.15); }
+        .search-result {
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px;
+            display: none;
+        }
+        .search-result.show { display: block; }
+        .search-result-name { font-weight: 600; font-size: 14px; margin-bottom: 8px; }
+        .search-result-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+        /* ── Announcement Form ── */
+        .ann-textarea {
+            width: 100%;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            padding: 10px 14px;
+            font-family: 'Inter', sans-serif;
+            font-size: 13px;
+            outline: none;
+            resize: vertical;
+            min-height: 80px;
+            margin-bottom: 8px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .ann-textarea::placeholder { color: var(--text-muted); }
+        .ann-textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79,142,247,0.15); }
+
+        /* ── Bottom Row ── */
+        .bottom-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 20px;
+            position: relative;
+            z-index: 1;
+        }
+    </style>
+    <style>
+        /* ── Tab Bar ── */
+        .tab-bar { display: flex; gap: 6px; margin-bottom: 20px; position: relative; z-index: 1; flex-wrap: wrap; }
+        .tab-btn {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 10px 22px;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            font-size: 13px;
+            font-weight: 500;
+            border-radius: 10px;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .tab-btn:hover { color: var(--text); border-color: rgba(79,142,247,0.3); }
+        .tab-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; box-shadow: 0 0 16px rgba(79,142,247,0.3); }
+
+        /* ── New Tabs CSS ── */
+        .new-tab { position: relative; z-index: 1; overflow: visible; width: 100%; }
+        /* Shared table */
+        .fp-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .fp-table th { background: var(--surface-2); color: var(--text-muted); font-weight: 600; padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--border); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .fp-table td { padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+        .fp-table tr:last-child td { border-bottom: none; }
+        .fp-table tr:hover td { background: var(--surface-2); }
+        .fp-table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid var(--border); }
+        /* Role badge */
+        .role-badge { padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+        .rb-founder { background: rgba(255,215,0,0.15); color: #ffd700; }
+        .rb-admin { background: rgba(239,68,68,0.15); color: #ef4444; }
+        .rb-moderator { background: rgba(56,189,248,0.15); color: #38bdf8; }
+        .rb-staff { background: rgba(129,140,248,0.15); color: #818cf8; }
+        .rb-user { background: rgba(100,116,139,0.15); color: #94a3b8; }
+        .rb-banned { background: rgba(239,68,68,0.2); color: #ef4444; }
+        /* Toolbar row */
+        .toolbar { display: flex; gap: 8px; margin-bottom: 16px; align-items: center; flex-wrap: wrap; }
+        .fp-input { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); padding: 8px 12px; font-family: 'Inter', sans-serif; font-size: 13px; outline: none; transition: border-color 0.2s; }
+        .fp-input:focus { border-color: var(--primary); }
+        .fp-input::placeholder { color: var(--text-muted); }
+        select.fp-input option { background: var(--surface); }
+        /* Status dot */
+        .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+        .sd-online { background: var(--success); box-shadow: 0 0 6px var(--success); }
+        .sd-offline { background: var(--text-muted); }
+        /* Analytics */
+        .chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+        .chart-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+        .chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+        .chart-card h3 { font-size: 13px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 16px; }
+        .chart-card canvas { max-height: 220px; }
+        /* Log viewer */
+        .log-viewer { background: #080c14; border: 1px solid var(--border); border-radius: 10px; padding: 16px; height: 480px; overflow-y: auto; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.6; }
+        .log-line { padding: 3px 0; border-bottom: 1px solid rgba(255,255,255,0.03); display: flex; gap: 12px; }
+        .log-line:last-child { border-bottom: none; }
+        .log-time { color: #475569; flex-shrink: 0; }
+        .log-level { flex-shrink: 0; width: 48px; font-weight: 700; }
+        .ll-info { color: var(--info); }
+        .ll-warn { color: var(--warn); }
+        .ll-error { color: var(--danger); }
+        .ll-system { color: var(--accent); }
+        .log-msg { color: #94a3b8; flex: 1; }
+        /* Rooms */
+        .room-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+        .room-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+        .room-card-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+        .room-name { font-weight: 600; font-size: 14px; }
+        .room-meta { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+        .room-users { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+        .room-user-chip { background: var(--surface-2); border: 1px solid var(--border); border-radius: 20px; padding: 3px 10px; font-size: 11px; color: var(--text-muted); }
+        /* Settings */
+        .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .settings-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+        .settings-card h3 { font-size: 13px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+        .setting-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); }
+        .setting-row:last-child { border-bottom: none; }
+        .setting-label { font-size: 13px; font-weight: 500; }
+        .setting-desc { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+        .toggle-switch { position: relative; width: 44px; height: 24px; flex-shrink: 0; }
+        .toggle-switch input { opacity: 0; width: 0; height: 0; }
+        .toggle-slider { position: absolute; inset: 0; background: var(--border); border-radius: 24px; cursor: pointer; transition: 0.3s; }
+        .toggle-slider:before { content: ''; position: absolute; width: 18px; height: 18px; left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: 0.3s; }
+        .toggle-switch input:checked + .toggle-slider { background: var(--primary); }
+        .toggle-switch input:checked + .toggle-slider:before { transform: translateX(20px); }
+        .fp-number { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); padding: 7px 12px; font-family: 'Inter', sans-serif; font-size: 13px; outline: none; width: 90px; text-align: center; }
+        .fp-textarea { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); padding: 10px 12px; font-family: 'Inter', sans-serif; font-size: 13px; outline: none; width: 100%; resize: vertical; min-height: 80px; box-sizing: border-box; }
+        /* Security */
+        .ip-list { display: flex; flex-direction: column; gap: 8px; max-height: 400px; overflow-y: auto; }
+        .ip-item { display: flex; align-items: center; justify-content: space-between; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; }
+        .ip-addr { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--text); }
+        .ip-meta { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
+        .threat-list { display: flex; flex-direction: column; gap: 8px; }
+        .threat-item { display: flex; gap: 12px; align-items: flex-start; background: rgba(239,68,68,0.07); border: 1px solid rgba(239,68,68,0.2); border-radius: 8px; padding: 12px; }
+        .threat-icon { color: var(--danger); font-size: 16px; flex-shrink: 0; margin-top: 2px; }
+        .threat-text { font-size: 13px; color: var(--text); }
+        .threat-time { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
+        /* Modal */
+        .fp-modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 1000; display: none; align-items: center; justify-content: center; }
+        .fp-modal-overlay.open { display: flex; }
+        .fp-modal { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 28px; min-width: 360px; max-width: 500px; width: 100%; box-shadow: 0 20px 60px rgba(0,0,0,0.5); }
+        .fp-modal h2 { font-size: 16px; font-weight: 700; margin-bottom: 20px; }
+        .fp-modal-row { margin-bottom: 14px; }
+        .fp-modal-row label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+        .fp-modal-row .fp-input { width: 100%; box-sizing: border-box; }
+        .fp-modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; }
+
+        /* ── Kullanıcı Detay Paneli ── */
+        .fup-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:1100; display:none; }
+        .fup-overlay.open { display:block; }
+        .fup-panel { position:fixed; top:0; right:-480px; width:460px; max-width:95vw; height:100vh; background:var(--surface); border-left:1px solid var(--border); z-index:1101; overflow-y:auto; transition:right 0.3s ease; box-shadow:-8px 0 32px rgba(0,0,0,0.4); display:flex; flex-direction:column; }
+        .fup-panel.open { right:0; }
+        .fup-header { padding:20px 20px 16px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; flex-shrink:0; }
+        .fup-header h3 { font-size:15px; font-weight:700; margin:0; }
+        .fup-close { cursor:pointer; font-size:18px; color:var(--text-muted); padding:4px; }
+        .fup-close:hover { color:var(--text); }
+        .fup-body { padding:20px; flex:1; }
+        .fup-avatar-row { display:flex; align-items:center; gap:16px; margin-bottom:20px; }
+        .fup-avatar { width:72px; height:72px; border-radius:50%; object-fit:cover; border:3px solid var(--border); flex-shrink:0; }
+        .fup-name { font-size:18px; font-weight:700; margin-bottom:3px; }
+        .fup-id { font-size:12px; color:var(--text-muted); font-family:monospace; margin-bottom:6px; }
+        .fup-badges { display:flex; gap:6px; flex-wrap:wrap; }
+        .fup-info-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:20px; background:var(--bg); border-radius:10px; padding:14px; border:1px solid var(--border); }
+        .fup-info-item { }
+        .fup-info-label { font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:3px; }
+        .fup-info-value { font-size:12px; color:var(--text); word-break:break-all; }
+        .fup-section-title { font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.6px; margin:16px 0 10px; padding-bottom:6px; border-bottom:1px solid var(--border); }
+        .fup-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+        .fup-action-btn { border:none; border-radius:8px; padding:10px 12px; font-size:12px; font-weight:600; cursor:pointer; display:flex; align-items:center; gap:7px; transition:opacity 0.15s; }
+        .fup-action-btn:hover { opacity:0.85; }
+        .fup-action-btn:disabled { opacity:0.4; cursor:not-allowed; }
+        .fup-action-btn.fup-default { background:var(--bg); color:var(--text); border:1px solid var(--border); }
+        .fup-action-btn.fup-warn { background:#2d2000; color:#fbbf24; border:1px solid #92400e; }
+        .fup-action-btn.fup-danger { background:#2d0a0a; color:#f87171; border:1px solid #7f1d1d; }
+        .fup-action-btn.fup-success { background:#0a2d10; color:#4ade80; border:1px solid #14532d; }
+        .fup-action-btn.fup-blue { background:#0a1a2d; color:#60a5fa; border:1px solid #1e3a5f; }
+        .fup-action-btn.fup-full { grid-column:span 2; }
+        .fup-edit-section { background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:14px; margin-top:12px; }
+        /* ── Kişisel Alan – founder panel temasıyla ── */
+        .arda-panel { font-family: 'Inter', sans-serif; --ap: var(--primary); --ap-b: var(--border); --ap-d: var(--danger); }
+        .arda-panel .arda-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 20px; }
+        .arda-panel .arda-card { border: 1px solid var(--border); background: var(--surface); padding: 22px; border-radius: 14px; display: flex; flex-direction: column; box-shadow: 0 4px 24px rgba(0,0,0,0.3); transition: border-color 0.2s, box-shadow 0.2s; }
+        .arda-panel .arda-card:hover { border-color: rgba(79,142,247,0.3); box-shadow: 0 4px 32px rgba(0,0,0,0.4); }
+        .arda-panel .arda-card.col-span-2 { grid-column: span 2; }
+        .arda-panel .arda-card.col-span-3 { grid-column: span 3; }
+        .arda-panel .arda-card h2 { margin: 0 0 14px; border-bottom: 1px solid var(--border); padding-bottom: 12px; font-size: 13px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+        .arda-panel .arda-card h2 i { color: var(--primary); }
+        .arda-panel .ap-btn { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); padding: 8px 14px; cursor: pointer; font-family: 'Inter', sans-serif; font-weight: 500; transition: all 0.2s; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; border-radius: 8px; white-space: nowrap; }
+        .arda-panel .ap-btn:hover { background: var(--primary); border-color: var(--primary); color: #fff; }
+        .arda-panel .ap-btn.sm { padding: 5px 10px; font-size: 11px; }
+        .arda-panel .ap-btn.danger { border-color: var(--danger); color: var(--danger); }
+        .arda-panel .ap-btn.danger:hover { background: var(--danger); border-color: var(--danger); color: #fff; }
+        .arda-panel .ap-btn.success { border-color: var(--success); color: var(--success); }
+        .arda-panel .ap-btn.success:hover { background: var(--success); color: #fff; }
+        .arda-panel .ap-input { width: 100%; background: var(--surface-2); border: 1px solid var(--border); color: var(--text); padding: 9px 12px; font-family: 'Inter', sans-serif; font-size: 13px; outline: none; transition: border-color 0.2s, box-shadow 0.2s; box-sizing: border-box; border-radius: 8px; }
+        .arda-panel .ap-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79,142,247,0.15); }
+        .arda-panel .ap-input::placeholder { color: var(--text-muted); }
+        .arda-panel .empty-msg { text-align: center; color: var(--text-muted); font-size: 12px; padding: 20px 0; }
+        /* Not */
+        .arda-panel .note-ta { flex:1; width:100%; background:var(--surface-2); border:1px solid var(--border); color:var(--text); padding:12px; font-family:'Inter',sans-serif; font-size:13px; outline:none; resize:none; box-sizing:border-box; line-height:1.6; min-height:300px; border-radius:8px; scrollbar-width:thin; scrollbar-color:var(--border) var(--surface-2); }
+        .arda-panel .note-ta:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(79,142,247,0.15); }
+        .arda-panel .note-footer { display:flex; justify-content:space-between; align-items:center; margin-top:10px; }
+        .arda-panel .save-status { font-size:12px; color:var(--success); opacity:0; transition:opacity 0.3s; }
+        .arda-panel .save-status.show { opacity:1; }
+        /* Dosya */
+        .arda-panel .upload-area { border:1px dashed var(--border); padding:20px; text-align:center; cursor:pointer; transition:all 0.2s; margin-bottom:12px; color:var(--text-muted); font-size:12px; border-radius:10px; }
+        .arda-panel .upload-area:hover { border-color:var(--primary); color:var(--primary); background:rgba(79,142,247,0.05); }
+        .arda-panel .file-list { flex:1; overflow-y:auto; max-height:300px; }
+        .arda-panel .file-item { display:flex; align-items:center; justify-content:space-between; padding:8px 12px; border:1px solid var(--border); margin-bottom:6px; border-radius:8px; background:var(--surface-2); }
+        .arda-panel .file-name { font-size:12px; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:150px; }
+        .arda-panel .file-size { font-size:10px; color:var(--text-muted); }
+        .arda-panel .file-actions a, .arda-panel .file-actions i { color:var(--text-muted); cursor:pointer; font-size:13px; text-decoration:none; transition:color 0.2s; }
+        .arda-panel .file-actions a:hover { color:var(--primary); }
+        .arda-panel .file-actions i:hover { color:var(--danger); }
+        /* Todo */
+        .arda-panel .todo-row { display:flex; gap:8px; margin-bottom:12px; }
+        .arda-panel .todo-list { flex:1; overflow-y:auto; max-height:320px; }
+        .arda-panel .todo-item { display:flex; align-items:center; gap:10px; padding:9px 12px; border:1px solid var(--border); margin-bottom:6px; border-radius:8px; background:var(--surface-2); }
+        .arda-panel .todo-item.done .todo-text { text-decoration:line-through; color:var(--text-muted); }
+        .arda-panel .todo-cb { appearance:none; width:15px; height:15px; border:1px solid var(--border); cursor:pointer; flex-shrink:0; position:relative; background:var(--surface); border-radius:4px; }
+        .arda-panel .todo-cb:checked { background:var(--primary); border-color:var(--primary); }
+        .arda-panel .todo-cb:checked::after { content:''; position:absolute; left:4px; top:1px; width:4px; height:8px; border:solid #fff; border-width:0 2px 2px 0; transform:rotate(45deg); }
+        .arda-panel .todo-text { flex:1; font-size:13px; color:var(--text); }
+        .arda-panel .todo-del { color:var(--text-muted); cursor:pointer; font-size:12px; flex-shrink:0; transition:color 0.2s; }
+        .arda-panel .todo-del:hover { color:var(--danger); }
+        .arda-panel .todo-count { font-size:11px; color:var(--text-muted); margin-top:8px; text-align:right; }
+        /* Vault */
+        .arda-panel .vault-lock { text-align:center; padding:30px 0; flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+        .arda-panel .vault-lock .fa-lock { font-size:40px; color:var(--primary); margin-bottom:15px; }
+        .arda-panel .vault-lock p { color:var(--text-muted); font-size:12px; margin:0 0 15px; }
+        .arda-panel .vault-pin-row { display:flex; gap:8px; justify-content:center; }
+        .arda-panel .vault-pin-input { width:120px; text-align:center; letter-spacing:4px; }
+        .arda-panel .vault-content { display:none; flex-direction:column; flex:1; }
+        .arda-panel .vault-content.unlocked { display:flex; }
+        .arda-panel .vault-add-row { display:flex; gap:6px; margin-bottom:12px; flex-wrap:wrap; }
+        .arda-panel .vault-list { overflow-y:auto; flex:1; max-height:280px; }
+        .arda-panel .vault-entry { border:1px solid var(--border); padding:10px 12px; margin-bottom:6px; border-radius:8px; background:var(--surface-2); }
+        .arda-panel .vault-entry-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+        .arda-panel .vault-site { font-size:13px; color:var(--primary); font-weight:600; }
+        .arda-panel .vault-entry-bottom { display:flex; align-items:center; gap:8px; font-size:11px; }
+        .arda-panel .vault-user { color:var(--text-muted); }
+        .arda-panel .vault-pass { color:var(--text-muted); font-family:'JetBrains Mono',monospace; letter-spacing:2px; background:none; border:none; outline:none; font-size:11px; }
+        .arda-panel .vault-pass.revealed { color:var(--text); letter-spacing:0; }
+        .arda-panel .vault-ea { display:flex; gap:8px; }
+        .arda-panel .vault-ea i { color:var(--text-muted); cursor:pointer; font-size:12px; transition:color 0.2s; }
+        .arda-panel .vault-ea .fa-eye:hover, .arda-panel .vault-ea .fa-eye-slash:hover { color:var(--primary); }
+        .arda-panel .vault-ea .fa-trash:hover { color:var(--danger); }
+        /* Links */
+        .arda-panel .link-add-row { display:flex; gap:8px; margin-bottom:12px; }
+        .arda-panel .link-list { overflow-y:auto; flex:1; max-height:320px; }
+        .arda-panel .link-item { display:flex; align-items:center; justify-content:space-between; padding:9px 12px; border:1px solid var(--border); margin-bottom:6px; border-radius:8px; background:var(--surface-2); transition:border-color 0.2s; }
+        .arda-panel .link-item:hover { border-color:rgba(79,142,247,0.3); }
+        .arda-panel .link-info { display:flex; align-items:center; gap:10px; overflow:hidden; flex:1; }
+        .arda-panel .link-name { font-size:13px; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .arda-panel .link-url { font-size:10px; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .arda-panel .link-actions i { color:var(--text-muted); cursor:pointer; font-size:13px; transition:color 0.2s; margin-left:8px; }
+        .arda-panel .link-actions .fa-external-link-alt:hover { color:var(--primary); }
+        .arda-panel .link-actions .fa-trash:hover { color:var(--danger); }
+        /* Günlük */
+        .arda-panel .diary-date-row { display:flex; gap:8px; margin-bottom:12px; align-items:center; }
+        .arda-panel .diary-date-input { background:#000; border:1px solid var(--ap-b); color:var(--ap); padding:6px 10px; font-family:'JetBrains Mono',monospace; font-size:12px; outline:none; color-scheme:dark; }
+        .arda-panel .diary-ta { width:100%; background:#000; border:1px solid var(--ap-b); color:var(--ap); padding:12px; font-family:'JetBrains Mono',monospace; font-size:12px; outline:none; resize:none; box-sizing:border-box; line-height:1.6; height:180px; }
+        .arda-panel .diary-footer { display:flex; justify-content:space-between; align-items:center; margin-top:8px; margin-bottom:8px; }
+        .arda-panel .diary-entries-list { overflow-y:auto; max-height:130px; }
+        .arda-panel .diary-entry-row { display:flex; justify-content:space-between; align-items:center; padding:6px 10px; border:1px solid #2a2000; margin-bottom:4px; cursor:pointer; transition:border-color 0.2s; border-radius:2px; }
+        .arda-panel .diary-entry-row:hover { border-color:var(--ap); }
+        .arda-panel .diary-entry-date { font-size:12px; color:var(--ap); flex-shrink:0; }
+        .arda-panel .diary-entry-preview { font-size:10px; color:#555; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:160px; margin-left:10px; }
+        /* Timer */
+        .arda-panel .timer-tabs { display:flex; gap:8px; margin-bottom:15px; }
+        .arda-panel .timer-tab { flex:1; padding:6px; text-align:center; border:1px solid var(--ap-b); cursor:pointer; font-size:11px; color:#666; transition:all 0.2s; text-transform:uppercase; letter-spacing:1px; font-family:'JetBrains Mono',monospace; }
+        .arda-panel .timer-tab.active { border-color:var(--ap); color:var(--ap); background:rgba(255,215,0,0.05); }
+        .arda-panel .timer-display-area { text-align:center; padding:15px 0; }
+        .arda-panel .timer-time { font-size:48px; color:var(--ap); text-shadow:0 0 20px rgba(255,215,0,0.6); letter-spacing:4px; font-weight:bold; }
+        .arda-panel .timer-label { font-size:11px; color:#888; margin-top:6px; letter-spacing:2px; text-transform:uppercase; }
+        .arda-panel .timer-controls { display:flex; gap:8px; justify-content:center; margin-top:15px; }
+        .arda-panel .pom-progress { width:100%; background:#1a1400; height:4px; margin-top:15px; border-radius:2px; overflow:hidden; }
+        .arda-panel .pom-progress-bar { height:100%; background:var(--ap); box-shadow:0 0 8px var(--ap); transition:width 1s linear; }
+        .arda-panel .pom-cycle { font-size:11px; color:#555; text-align:center; margin-top:8px; }
+        .arda-panel .cd-inputs { display:flex; gap:8px; justify-content:center; margin-bottom:10px; }
+        .arda-panel .cd-inputs input { width:58px; text-align:center; }
+        /* Müzik */
+        .arda-panel .music-url-row { display:flex; gap:8px; margin-bottom:15px; }
+        .arda-panel .music-player { background:#000; border:1px solid #2a2000; border-radius:4px; overflow:hidden; flex:1; }
+        .arda-panel .music-embed { width:100%; display:block; }
+        .arda-panel .music-placeholder { text-align:center; padding:40px 20px; color:#444; font-size:12px; }
+        .arda-panel .music-placeholder i { font-size:30px; display:block; margin-bottom:10px; color:#2a2000; }
+        /* Hava Durumu */
+        .arda-panel .weather-search-row { display:flex; gap:8px; margin-bottom:15px; }
+        .arda-panel .weather-loading { text-align:center; padding:20px; color:#555; font-size:12px; }
+        .arda-panel .weather-main { text-align:center; padding:10px 0; }
+        .arda-panel .weather-temp { font-size:52px; color:var(--ap); text-shadow:0 0 20px rgba(255,215,0,0.4); font-weight:bold; line-height:1; }
+        .arda-panel .weather-city { font-size:14px; color:#ccc; margin-bottom:5px; }
+        .arda-panel .weather-desc { font-size:12px; color:#888; text-transform:uppercase; letter-spacing:1px; margin-top:4px; }
+        .arda-panel .weather-details { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:15px; }
+        .arda-panel .weather-detail { text-align:center; border:1px solid #2a2000; padding:10px 5px; border-radius:2px; }
+        .arda-panel .weather-detail-val { font-size:14px; color:var(--ap); }
+        .arda-panel .weather-detail-lbl { font-size:10px; color:#555; margin-top:3px; text-transform:uppercase; }
+        .arda-panel .weather-icon { font-size:36px; margin-bottom:8px; }
+        /* İstatistikler */
+        .arda-panel .ap-stats-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+        .arda-panel .ap-stat-card { border:1px solid #2a2000; padding:15px 10px; text-align:center; border-radius:4px; transition:border-color 0.2s,box-shadow 0.2s; }
+        .arda-panel .ap-stat-card:hover { border-color:var(--ap); box-shadow:0 0 10px rgba(255,215,0,0.1); }
+        .arda-panel .ap-stat-icon { font-size:18px; color:#b8860b; margin-bottom:8px; }
+        .arda-panel .ap-stat-value { font-size:28px; color:var(--ap); font-weight:bold; text-shadow:0 0 10px rgba(255,215,0,0.4); line-height:1; }
+        .arda-panel .ap-stat-label { font-size:10px; color:#666; text-transform:uppercase; letter-spacing:1px; margin-top:4px; }
+        .arda-panel .stats-footer { margin-top:15px; padding-top:10px; border-top:1px solid var(--ap-b); display:flex; justify-content:space-between; font-size:11px; color:#555; }
+        /* Snippets */
+        .arda-panel .snippet-toolbar { display:flex; gap:8px; margin-bottom:10px; align-items:center; }
+        .arda-panel .snippet-add-form { background:#000; border:1px solid #2a2000; padding:12px; margin-bottom:12px; display:none; }
+        .arda-panel .snippet-add-form.show { display:block; }
+        .arda-panel .snippet-form-row { display:flex; gap:8px; margin-bottom:8px; }
+        .arda-panel .snippet-ta { width:100%; background:#000; border:1px solid var(--ap-b); color:#aaa; padding:8px; font-family:'JetBrains Mono',monospace; font-size:11px; outline:none; resize:none; box-sizing:border-box; height:100px; }
+        .arda-panel .snippet-list { overflow-y:auto; max-height:380px; }
+        .arda-panel .snippet-item { border:1px solid #2a2000; margin-bottom:10px; border-radius:2px; overflow:hidden; }
+        .arda-panel .snippet-header { display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:rgba(255,215,0,0.03); border-bottom:1px solid #2a2000; }
+        .arda-panel .snippet-title { font-size:12px; color:var(--ap); font-weight:bold; }
+        .arda-panel .snippet-lang { font-size:10px; color:#888; background:#1a1400; padding:2px 8px; border-radius:10px; margin-left:8px; }
+        .arda-panel .snippet-header-right { display:flex; gap:8px; align-items:center; }
+        .arda-panel .snippet-header-right i { color:#555; cursor:pointer; font-size:12px; transition:color 0.2s; }
+        .arda-panel .snippet-header-right .fa-copy:hover { color:var(--ap); }
+        .arda-panel .snippet-header-right .fa-trash:hover { color:var(--ap-d); }
+        .arda-panel .snippet-code-block { background:#000; padding:12px; font-family:'JetBrains Mono',monospace; font-size:11px; color:#aaa; white-space:pre; overflow-x:auto; max-height:120px; overflow-y:auto; line-height:1.5; }
+        /* Gizli */
+        .arda-panel .secret-notice { text-align:center; padding:6px 10px; background:rgba(255,215,0,0.03); border:1px solid #2a2000; font-size:10px; color:#555; margin-bottom:10px; letter-spacing:1px; }
+        .arda-panel .secret-chat { display:flex; flex-direction:column; flex:1; min-height:300px; }
+        .arda-panel .secret-chat-messages { flex:1; overflow-y:auto; background:#000; border:1px solid #2a2000; padding:12px; margin-bottom:10px; min-height:240px; }
+        .arda-panel .secret-msg { padding:8px 0; border-bottom:1px solid #140f00; }
+        .arda-panel .secret-msg:last-child { border-bottom:none; }
+        .arda-panel .secret-msg-header { display:flex; gap:8px; align-items:center; margin-bottom:3px; }
+        .arda-panel .secret-msg-user { color:var(--ap); font-weight:bold; font-size:11px; }
+        .arda-panel .secret-msg-time { color:#444; font-size:10px; }
+        .arda-panel .secret-msg-text { color:#ccc; line-height:1.5; font-size:12px; }
+        .arda-panel .secret-chat-input-row { display:flex; gap:8px; }
+
+        /* ── Liquid Glass Mod ── */
+        body.transparent-mode { background-attachment: fixed; }
+        body.transparent-mode::before { display: none; }
+        body.transparent-mode .header {
+            background: linear-gradient(145deg, rgba(15,17,23,0.45) 0%, rgba(23,27,38,0.38) 100%) !important;
+            backdrop-filter: blur(30px) saturate(1.8);
+            -webkit-backdrop-filter: blur(30px) saturate(1.8);
+            border: 1px solid rgba(255,255,255,0.10) !important;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 8px 32px rgba(0,0,0,0.30) !important;
+        }
+        body.transparent-mode .stat-card,
+        body.transparent-mode .card,
+        body.transparent-mode .section-box,
+        body.transparent-mode .panel-card {
+            background: linear-gradient(145deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.04) 100%) !important;
+            backdrop-filter: blur(32px) saturate(1.8) brightness(1.1);
+            -webkit-backdrop-filter: blur(32px) saturate(1.8) brightness(1.1);
+            border: 1px solid rgba(255,255,255,0.14) !important;
+            box-shadow:
+                inset 0 1px 0 rgba(255,255,255,0.18),
+                inset 0 -1px 0 rgba(255,255,255,0.04),
+                0 8px 32px rgba(0,0,0,0.40),
+                0 2px 8px rgba(0,0,0,0.20) !important;
+            transition: box-shadow 0.25s, background 0.25s !important;
+        }
+        body.transparent-mode .stat-card:hover,
+        body.transparent-mode .card:hover {
+            background: linear-gradient(145deg, rgba(255,255,255,0.13) 0%, rgba(255,255,255,0.07) 100%) !important;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 14px 44px rgba(0,0,0,0.45) !important;
+        }
+        body.transparent-mode .tab-nav,
+        body.transparent-mode .tabs,
+        body.transparent-mode nav {
+            background: linear-gradient(180deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.04) 100%) !important;
+            backdrop-filter: blur(20px) saturate(1.6);
+            -webkit-backdrop-filter: blur(20px) saturate(1.6);
+            border-bottom: 1px solid rgba(255,255,255,0.10) !important;
+        }
+        body.transparent-mode input,
+        body.transparent-mode select,
+        body.transparent-mode textarea {
+            background: rgba(255,255,255,0.08) !important;
+            border-color: rgba(255,255,255,0.16) !important;
+            color: inherit;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+        body.transparent-mode input:focus,
+        body.transparent-mode select:focus,
+        body.transparent-mode textarea:focus {
+            background: rgba(255,255,255,0.14) !important;
+            box-shadow: 0 0 0 3px rgba(79,142,247,0.25) !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <div class="header-icon"><i class="fas fa-chess-king"></i></div>
+            <div>
+                <h1 style="margin:0;">Kurucu Paneli <span>Sistem Yönetim Merkezi</span></h1>
+                <div id="founderIdentity" style="display:flex;align-items:center;gap:8px;margin-top:5px;">
+                    <div style="position:relative;width:28px;height:28px;flex-shrink:0;">
+                        <img id="founderAvatarImg" src="" style="width:28px;height:28px;border-radius:50%;object-fit:cover;border:2px solid #ffd700;display:none;">
+                        <div id="founderAvatarFallback" style="width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#ffd700,#ff8c00);display:flex;align-items:center;justify-content:center;font-size:11px;color:#000;font-weight:700;border:2px solid #ffd700;"></div>
+                    </div>
+                    <span id="founderNameLabel" style="font-size:12px;font-weight:600;color:#ffd700;"></span>
+                    <span style="font-size:10px;background:rgba(255,215,0,0.15);color:#ffd700;border-radius:10px;padding:1px 8px;font-weight:600;letter-spacing:0.5px;">KURUCU</span>
+                </div>
+            </div>
+        </div>
+        <div class="header-right">
+            <span id="clock"></span>
+            <div class="notif-wrap">
+                <button class="btn" onclick="toggleNotifDropdown(event)"><i class="fas fa-bell"></i></button>
+                <span class="notif-badge" id="notifBadge">0</span>
+                <div class="notif-dropdown" id="notifDropdown">
+                    <div class="notif-dropdown-header">
+                        <span>Bildirimler</span>
+                        <button class="notif-clear-btn" onclick="clearNotifs()"><i class="fas fa-trash"></i> Temizle</button>
+                    </div>
+                    <div class="notif-list" id="notifList">
+                        <div class="notif-empty"><i class="fas fa-bell-slash" style="display:block;font-size:20px;margin-bottom:8px;"></i>Bildirim yok</div>
+                    </div>
+                </div>
+            </div>
+            <div class="panel-dropdown-wrap">
+                <button class="btn" onclick="togglePanelMenu(event)"><i class="fas fa-th-large"></i> Paneller</button>
+                <div class="panel-dropdown-menu" id="panelDropdown">
+                    <a href="#" id="link-dashboard"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+                    <a href="#" id="link-admin"><i class="fas fa-shield-alt"></i> Admin Paneli</a>
+                    <a href="#" id="link-moderator"><i class="fas fa-gavel"></i> Moderatör Paneli</a>
+                    <a href="#" id="link-staff"><i class="fas fa-users-cog"></i> Personel Paneli</a>
+                    <a href="#" id="link-ekip" style="color:#818cf8;"><i class="fas fa-users" style="color:#818cf8;"></i> Ekip Paneli</a>
+                    <a href="#" id="link-user"><i class="fas fa-user"></i> Kullanıcı Paneli</a>
+                </div>
+            </div>
+            <a href="#" onclick="window.history.back()" class="btn btn-danger"><i class="fas fa-sign-out-alt"></i> Çıkış</a>
+        </div>
+    </div>
+
+    <div class="tab-bar">
+        <button class="tab-btn active" id="tabBtn-yonetim" onclick="switchTab('yonetim')"><i class="fas fa-chess-king"></i> Yönetim</button>
+        <button class="tab-btn" id="tabBtn-kullanicilar" onclick="switchTab('kullanicilar')"><i class="fas fa-users"></i> Kullanıcılar</button>
+        <button class="tab-btn" id="tabBtn-analitik" onclick="switchTab('analitik')"><i class="fas fa-chart-line"></i> Analitik</button>
+        <button class="tab-btn" id="tabBtn-loglar" onclick="switchTab('loglar')"><i class="fas fa-list-alt"></i> Loglar</button>
+        <button class="tab-btn" id="tabBtn-odalar" onclick="switchTab('odalar')"><i class="fas fa-door-open"></i> Odalar</button>
+        <button class="tab-btn" id="tabBtn-ayarlar" onclick="switchTab('ayarlar')"><i class="fas fa-sliders-h"></i> Ayarlar</button>
+        <button class="tab-btn" id="tabBtn-guvenlik" onclick="switchTab('guvenlik')"><i class="fas fa-shield-alt"></i> Güvenlik</button>
+        <button class="tab-btn" id="tabBtn-araclar" onclick="switchTab('araclar')"><i class="fas fa-tools"></i> Araçlar</button>
+        <button class="tab-btn" id="tabBtn-kisisel" onclick="switchTab('kisisel')"><i class="fas fa-user-circle"></i> Kişisel Alan</button>
+    </div>
+
+    <div id="tab-yonetim">
+
+    <!-- ── Stat Cards ── -->
+    <div class="stat-cards">
+        <div class="stat-card">
+            <div class="stat-card-icon sci-blue"><i class="fas fa-users"></i></div>
+            <div class="stat-card-body">
+                <span class="stat-card-value" id="totalUsers">—</span>
+                <span class="stat-card-label">Toplam Kullanıcı</span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-card-icon sci-green"><i class="fas fa-circle"></i></div>
+            <div class="stat-card-body">
+                <span class="stat-card-value" id="onlineCount">0</span>
+                <span class="stat-card-label">Online Kullanıcı</span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-card-icon sci-purple"><i class="fas fa-comments"></i></div>
+            <div class="stat-card-body">
+                <span class="stat-card-value" id="activeRooms">—</span>
+                <span class="stat-card-label">Aktif Oda</span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-card-icon sci-warn"><i class="fas fa-envelope"></i></div>
+            <div class="stat-card-body">
+                <span class="stat-card-value" id="todayMessages">—</span>
+                <span class="stat-card-label">Bugünkü Mesaj</span>
+            </div>
+        </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; margin-bottom: 20px; align-items: stretch; min-height: 280px;">
+        <div class="panel">
+            <h2><i class="fas fa-heartbeat"></i> Sistem Durumu</h2>
+            <div class="stat-row">
+                <span class="stat-label">CPU Yükü</span>
+                <span class="stat-value badge badge-blue" id="cpuLoad">—</span>
+            </div>
+            <div class="progress-wrap">
+                <div class="progress-bar"><div class="progress-fill pf-blue" id="cpuBar" style="width:0%"></div></div>
+            </div>
+            <div class="stat-row" style="margin-top:10px;">
+                <span class="stat-label">RAM Kullanımı</span>
+                <span class="stat-value badge badge-blue" id="ramUsage">—</span>
+            </div>
+            <div class="progress-wrap">
+                <div class="progress-bar"><div class="progress-fill pf-blue" id="ramBar" style="width:0%"></div></div>
+            </div>
+            <div class="stat-row" style="margin-top:10px;"><span class="stat-label">Uptime</span><span class="stat-value badge badge-green" id="uptime">—</span></div>
+            <div class="stat-row"><span class="stat-label">Aktif Soketler</span><span class="stat-value badge badge-warn" id="socketCount">0</span></div>
+        </div>
+
+        <div class="panel">
+            <h2><i class="fas fa-user-check"></i> Online Kullanıcılar</h2>
+            <div class="user-list" id="userList">
+                <div style="color:var(--text-muted);font-size:13px;">Yükleniyor...</div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2><i class="fas fa-history"></i> Son Aktiviteler</h2>
+            <div class="activity-feed" id="activityFeed">
+                <div style="color:var(--text-muted);font-size:13px;">Aktivite bekleniyor...</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="panel" style="display:flex; flex-direction:column;">
+        <h2><i class="fas fa-bullhorn"></i> Duyuru Gönder</h2>
+        <textarea class="ann-textarea" id="annText" placeholder="Tüm kullanıcılara gönderilecek duyuru metnini girin..."></textarea>
+        <button class="btn btn-primary" onclick="sendAnnouncement()" style="align-self:flex-start; margin-top:10px;"><i class="fas fa-paper-plane"></i> Herkese Gönder</button>
+    </div>
+
+    </div><!-- /tab-yonetim -->
+
+    <div id="tab-araclar" class="new-tab" style="display:none">
+
+        <div class="panel" style="margin-bottom:20px;">
+            <h2><i class="fas fa-terminal"></i> Sistem Terminali</h2>
+            <div id="terminal"></div>
+            <input type="text" id="cmdInput" class="cmd-input" placeholder="Komut girin (yardım için 'help')..." autofocus>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
+            <div class="panel">
+                <h2><i class="fas fa-bolt"></i> Hızlı İşlemler</h2>
+                <div class="action-list">
+                    <button class="btn action-btn" onclick="execCmd('maintenance on')"><i class="fas fa-tools"></i> Bakım Modunu Aç</button>
+                    <button class="btn action-btn btn-primary" onclick="execCmd('maintenance off')"><i class="fas fa-check-circle"></i> Bakım Modunu Kapat</button>
+                    <button class="btn action-btn" id="logStreamBtn" onclick="toggleLogStream()"><i class="fas fa-stream"></i> Logları Canlı İzle</button>
+                    <button class="btn action-btn btn-danger" onclick="kickAllUsers()"><i class="fas fa-users-slash"></i> Tüm Kullanıcıları At</button>
+                    <button class="btn action-btn" onclick="execCmd('restart')"><i class="fas fa-power-off"></i> Sunucuyu Yeniden Başlat</button>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h2><i class="fas fa-database"></i> Veri Tabanı Araçları</h2>
+                <div class="action-list">
+                    <button class="btn action-btn" onclick="execCmd('show passwords')"><i class="fas fa-key"></i> Tüm Şifreleri Göster</button>
+                    <button class="btn action-btn" onclick="promptLoginAs()"><i class="fas fa-user-secret"></i> Kullanıcı Olarak Gir</button>
+                    <button class="btn action-btn" onclick="execCmd('cat users.json')"><i class="fas fa-file-code"></i> users.json Oku</button>
+                </div>
+            </div>
+        </div>
+
+    </div><!-- /tab-araclar -->
+
+    <div id="tab-kisisel" class="arda-panel" style="display:none">
+
+        <!-- Liquid Glass Ayarları -->
+        <div id="founderGlassSettings" style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:20px;">
+            <div style="font-size:14px;font-weight:700;color:var(--text);margin-bottom:16px;display:flex;align-items:center;gap:8px;">
+                <i class="fas fa-glass-martini-alt" style="color:var(--primary);"></i> Panel Görünümü
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);">
+                <div>
+                    <div style="font-weight:600;font-size:13px;color:var(--text);">Liquid Glass Modu</div>
+                    <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Arka plan görünmesi için fotoğraf ekle</div>
+                </div>
+                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                    <input type="checkbox" id="founderTransparentToggle" onchange="toggleFounderTransparent(this.checked)" style="width:16px;height:16px;accent-color:var(--primary);">
+                    <span id="founderTransparentLabel" style="font-size:12px;font-weight:600;color:var(--text);">Kapalı</span>
+                </label>
+            </div>
+            <div id="founderWallpaperRow" style="padding:12px 0;display:none;">
+                <div style="font-weight:600;font-size:13px;margin-bottom:8px;color:var(--text);"><i class="fas fa-image"></i> Arka Plan Fotoğrafı</div>
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;">
+                    <input type="text" id="founderWallpaperUrl" placeholder="https://example.com/image.jpg" style="flex:1;min-width:200px;padding:7px 12px;border:1px solid var(--border);border-radius:8px;font-size:12px;background:var(--surface-2);color:var(--text);" oninput="previewFounderWallpaper()">
+                    <label style="display:inline-flex;align-items:center;gap:6px;background:var(--surface-2);border:1px dashed var(--border);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:12px;color:var(--text);">
+                        <i class="fas fa-upload"></i> Yükle
+                        <input type="file" accept="image/*" style="display:none;" onchange="loadFounderWallpaperFile(this)">
+                    </label>
+                    <button onclick="removeFounderWallpaper()" style="background:rgba(239,68,68,0.15);color:#ef4444;border:1px solid rgba(239,68,68,0.3);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:12px;">Kaldır</button>
+                </div>
+                <div style="display:flex;gap:16px;margin-bottom:8px;flex-wrap:wrap;">
+                    <label style="font-size:12px;display:flex;align-items:center;gap:4px;cursor:pointer;color:var(--text);"><input type="radio" name="founderWpFit" value="cover" checked> Doldur</label>
+                    <label style="font-size:12px;display:flex;align-items:center;gap:4px;cursor:pointer;color:var(--text);"><input type="radio" name="founderWpFit" value="contain"> Sığdır</label>
+                    <label style="font-size:12px;display:flex;align-items:center;gap:4px;cursor:pointer;color:var(--text);"><input type="radio" name="founderWpFit" value="repeat"> Döşe</label>
+                </div>
+                <div>
+                    <span style="font-size:12px;color:var(--text-muted);">Opaklık: <span id="founderWpOpacityVal">90</span>%</span>
+                    <input type="range" id="founderWpOpacity" min="10" max="100" value="90" style="width:100%;margin-top:4px;" oninput="document.getElementById('founderWpOpacityVal').textContent=this.value;applyFounderWallpaper()">
+                </div>
+            </div>
+        </div>
+
+        <div class="arda-grid">
+
+            <!-- Not Defteri -->
+            <div class="arda-card">
+                <h2><i class="fas fa-sticky-note" style="color:var(--ap); margin-right:8px;"></i>Özel Not Defteri</h2>
+                <textarea class="note-ta" id="privateNotes" placeholder="Buraya sadece senin görebileceğin notlarını alabilirsin..." oninput="noteDebounce()"></textarea>
+                <div class="note-footer">
+                    <span class="save-status" id="saveStatus"><i class="fas fa-check"></i> Kaydedildi</span>
+                    <button class="ap-btn sm" onclick="saveNotes()"><i class="fas fa-save"></i> Kaydet</button>
+                </div>
+            </div>
+
+            <!-- Kişisel Dosyalar -->
+            <div class="arda-card">
+                <h2><i class="fas fa-folder-open" style="color:var(--ap); margin-right:8px;"></i>Kişisel Dosyalar</h2>
+                <input type="file" id="privateFileInput" style="display:none;" onchange="uploadPrivateFile()">
+                <div class="upload-area" onclick="document.getElementById('privateFileInput').click()">
+                    <i class="fas fa-upload" style="font-size:20px; margin-bottom:6px; display:block;"></i>
+                    Dosya yüklemek için tıkla
+                    <div id="uploadStatus" style="margin-top:6px; font-size:11px; color:var(--ap);"></div>
+                </div>
+                <div class="file-list" id="privateFilesList"></div>
+            </div>
+
+            <!-- Yapılacaklar -->
+            <div class="arda-card">
+                <h2><i class="fas fa-check-square" style="color:var(--ap); margin-right:8px;"></i>Yapılacaklar</h2>
+                <div class="todo-row">
+                    <input type="text" class="ap-input" id="todoInput" placeholder="Yeni görev..." onkeydown="if(event.key==='Enter') addTodo()" style="flex:1;">
+                    <button class="ap-btn sm" onclick="addTodo()"><i class="fas fa-plus"></i></button>
+                </div>
+                <div class="todo-list" id="todoList"></div>
+                <div class="todo-count" id="todoCount"></div>
+            </div>
+
+            <!-- Şifre Kasası -->
+            <div class="arda-card">
+                <h2><i class="fas fa-key" style="color:var(--ap); margin-right:8px;"></i>Şifre Kasası</h2>
+                <div id="vaultLockScreen" class="vault-lock">
+                    <i class="fas fa-lock"></i>
+                    <p>Kasaya erişmek için PIN gir</p>
+                    <div class="vault-pin-row">
+                        <input type="password" class="ap-input vault-pin-input" id="vaultPinInput" placeholder="••••" maxlength="6" onkeydown="if(event.key==='Enter') unlockVault()">
+                        <button class="ap-btn sm" onclick="unlockVault()"><i class="fas fa-unlock"></i></button>
+                    </div>
+                    <div id="vaultPinError" style="color:var(--ap-d); font-size:11px; margin-top:8px; display:none;">Yanlış PIN!</div>
+                    <p style="font-size:10px; color:#333; margin-top:12px;">İlk girişte PIN oluşturulur</p>
+                </div>
+                <div id="vaultContent" class="vault-content">
+                    <div style="margin-bottom:10px;">
+                        <button class="ap-btn sm danger" onclick="lockVault()"><i class="fas fa-lock"></i> Kilitle</button>
+                    </div>
+                    <div class="vault-add-row">
+                        <input type="text" class="ap-input" id="vaultSite" placeholder="Site" style="flex:1.2;">
+                        <input type="text" class="ap-input" id="vaultUser" placeholder="Kullanıcı" style="flex:1;">
+                        <input type="password" class="ap-input" id="vaultPass" placeholder="Şifre" style="flex:1;">
+                        <button class="ap-btn sm" onclick="addVaultEntry()"><i class="fas fa-plus"></i></button>
+                    </div>
+                    <div class="vault-list" id="vaultList"></div>
+                </div>
+            </div>
+
+            <!-- Hızlı Linkler -->
+            <div class="arda-card">
+                <h2><i class="fas fa-bookmark" style="color:var(--ap); margin-right:8px;"></i>Hızlı Linkler</h2>
+                <div class="link-add-row">
+                    <input type="text" class="ap-input" id="linkName" placeholder="Başlık" style="flex:1;">
+                    <input type="url" class="ap-input" id="linkUrl" placeholder="https://..." style="flex:2;" onkeydown="if(event.key==='Enter') addLink()">
+                    <button class="ap-btn sm" onclick="addLink()"><i class="fas fa-plus"></i></button>
+                </div>
+                <div class="link-list" id="linkList"></div>
+            </div>
+
+            <!-- Kişisel Günlük -->
+            <div class="arda-card">
+                <h2><i class="fas fa-book" style="color:var(--ap); margin-right:8px;"></i>Kişisel Günlük</h2>
+                <div class="diary-date-row">
+                    <input type="date" class="ap-input diary-date-input" id="diaryDate" onchange="loadDiaryEntry()">
+                    <div style="flex:1;"></div>
+                    <button class="ap-btn sm" onclick="saveDiaryEntry()"><i class="fas fa-save"></i> Kaydet</button>
+                </div>
+                <textarea class="diary-ta" id="diaryText" placeholder="Bugünün düşünceleri..." oninput="diaryDebounce()"></textarea>
+                <div class="diary-footer">
+                    <span style="font-size:11px; color:#555;" id="diaryEntryCount"></span>
+                    <span class="save-status" id="diarySaveStatus"><i class="fas fa-check"></i> Kaydedildi</span>
+                </div>
+                <div class="diary-entries-list" id="diaryEntriesList"></div>
+            </div>
+
+            <!-- Kronometre & Zamanlayıcı -->
+            <div class="arda-card">
+                <h2><i class="fas fa-hourglass-half" style="color:var(--ap); margin-right:8px;"></i>Kronometre &amp; Zamanlayıcı</h2>
+                <div class="timer-tabs">
+                    <div class="timer-tab active" id="tab-pomodoro" onclick="switchTimerTab('pomodoro')">Pomodoro</div>
+                    <div class="timer-tab" id="tab-stopwatch" onclick="switchTimerTab('stopwatch')">Kronometre</div>
+                    <div class="timer-tab" id="tab-countdown" onclick="switchTimerTab('countdown')">Geri Sayım</div>
+                </div>
+                <div id="pomodoro-panel">
+                    <div class="timer-display-area">
+                        <div class="timer-time" id="pomodoroTime">25:00</div>
+                        <div class="timer-label" id="pomodoroLabel">ÇALIŞMA SÜRESİ</div>
+                    </div>
+                    <div class="pom-progress"><div class="pom-progress-bar" id="pomodoroBar" style="width:100%"></div></div>
+                    <div class="pom-cycle" id="pomodoroCycle">Döngü: 1</div>
+                    <div class="timer-controls">
+                        <button class="ap-btn sm" onclick="pomodoroToggle()"><i class="fas fa-play" id="pomodoroPlayIcon"></i> <span id="pomodoroPlayText">Başla</span></button>
+                        <button class="ap-btn sm danger" onclick="pomodoroReset()"><i class="fas fa-redo"></i> Sıfırla</button>
+                    </div>
+                </div>
+                <div id="stopwatch-panel" style="display:none;">
+                    <div class="timer-display-area">
+                        <div class="timer-time" id="stopwatchTime">00:00:00</div>
+                        <div class="timer-label">KRONOMETRE</div>
+                    </div>
+                    <div class="timer-controls">
+                        <button class="ap-btn sm" onclick="stopwatchToggle()"><i class="fas fa-play" id="swPlayIcon"></i> <span id="swPlayText">Başla</span></button>
+                        <button class="ap-btn sm danger" onclick="stopwatchReset()"><i class="fas fa-redo"></i> Sıfırla</button>
+                    </div>
+                </div>
+                <div id="countdown-panel" style="display:none;">
+                    <div class="cd-inputs">
+                        <input type="number" class="ap-input" id="cdHours" placeholder="SS" min="0" max="99" style="width:58px; text-align:center;">
+                        <input type="number" class="ap-input" id="cdMinutes" placeholder="DD" min="0" max="59" style="width:58px; text-align:center;">
+                        <input type="number" class="ap-input" id="cdSeconds" placeholder="SN" min="0" max="59" style="width:58px; text-align:center;">
+                    </div>
+                    <div class="timer-display-area">
+                        <div class="timer-time" id="countdownTime">00:00:00</div>
+                        <div class="timer-label" id="countdownLabel">GERİ SAYIM</div>
+                    </div>
+                    <div class="timer-controls">
+                        <button class="ap-btn sm" onclick="countdownToggle()"><i class="fas fa-play" id="cdPlayIcon"></i> <span id="cdPlayText">Başla</span></button>
+                        <button class="ap-btn sm danger" onclick="countdownReset()"><i class="fas fa-redo"></i> Sıfırla</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Müzik Widget -->
+            <div class="arda-card">
+                <h2><i class="fas fa-music" style="color:var(--ap); margin-right:8px;"></i>Müzik Widget</h2>
+                <div class="music-url-row">
+                    <input type="text" class="ap-input" id="musicUrl" placeholder="YouTube URL yapıştır..." style="flex:1;" onkeydown="if(event.key==='Enter') loadMusic()">
+                    <button class="ap-btn sm" onclick="loadMusic()"><i class="fas fa-play"></i> Çal</button>
+                </div>
+                <div class="music-player" id="musicPlayer">
+                    <div class="music-placeholder">
+                        <i class="fas fa-headphones"></i>
+                        YouTube linki yapıştırıp çal
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hava Durumu -->
+            <div class="arda-card">
+                <h2><i class="fas fa-cloud-sun" style="color:var(--ap); margin-right:8px;"></i>Hava Durumu</h2>
+                <div class="weather-search-row">
+                    <input type="text" class="ap-input" id="weatherCity" placeholder="Şehir adı..." style="flex:1;" onkeydown="if(event.key==='Enter') getWeather()">
+                    <button class="ap-btn sm" onclick="getWeather()"><i class="fas fa-search"></i></button>
+                </div>
+                <div class="weather-display" id="weatherDisplay">
+                    <div class="weather-loading">
+                        <i class="fas fa-cloud" style="font-size:30px; display:block; margin-bottom:8px;"></i>
+                        Şehir ara...
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kişisel İstatistikler -->
+            <div class="arda-card">
+                <h2><i class="fas fa-chart-bar" style="color:var(--ap); margin-right:8px;"></i>Kişisel İstatistikler</h2>
+                <div class="ap-stats-grid">
+                    <div class="ap-stat-card">
+                        <div class="ap-stat-icon"><i class="fas fa-sticky-note"></i></div>
+                        <div class="ap-stat-value" id="stat-notes">0</div>
+                        <div class="ap-stat-label">Not Satırı</div>
+                    </div>
+                    <div class="ap-stat-card">
+                        <div class="ap-stat-icon"><i class="fas fa-folder"></i></div>
+                        <div class="ap-stat-value" id="stat-files">0</div>
+                        <div class="ap-stat-label">Dosya</div>
+                    </div>
+                    <div class="ap-stat-card">
+                        <div class="ap-stat-icon"><i class="fas fa-check-circle"></i></div>
+                        <div class="ap-stat-value" id="stat-todos">0</div>
+                        <div class="ap-stat-label">Görev</div>
+                    </div>
+                    <div class="ap-stat-card">
+                        <div class="ap-stat-icon"><i class="fas fa-trophy"></i></div>
+                        <div class="ap-stat-value" id="stat-done">0</div>
+                        <div class="ap-stat-label">Tamamlanan</div>
+                    </div>
+                    <div class="ap-stat-card">
+                        <div class="ap-stat-icon"><i class="fas fa-bookmark"></i></div>
+                        <div class="ap-stat-value" id="stat-links">0</div>
+                        <div class="ap-stat-label">Link</div>
+                    </div>
+                    <div class="ap-stat-card">
+                        <div class="ap-stat-icon"><i class="fas fa-code"></i></div>
+                        <div class="ap-stat-value" id="stat-snippets">0</div>
+                        <div class="ap-stat-label">Snippet</div>
+                    </div>
+                </div>
+                <div class="stats-footer">
+                    <span><i class="fas fa-clock" style="margin-right:4px;"></i>Son giriş: <span id="stat-lastlogin">—</span></span>
+                    <span><i class="fas fa-user" style="margin-right:4px;"></i><span id="stat-username">—</span></span>
+                </div>
+            </div>
+
+            <!-- Kod Snippet'leri -->
+            <div class="arda-card col-span-2">
+                <h2><i class="fas fa-code" style="color:var(--ap); margin-right:8px;"></i>Kod Snippet'leri</h2>
+                <div class="snippet-toolbar">
+                    <button class="ap-btn sm" onclick="toggleSnippetForm()"><i class="fas fa-plus"></i> Yeni Snippet</button>
+                    <span style="font-size:11px; color:#555;" id="snippetCount"></span>
+                </div>
+                <div class="snippet-add-form" id="snippetAddForm">
+                    <div class="snippet-form-row">
+                        <input type="text" class="ap-input" id="snippetTitle" placeholder="Başlık..." style="flex:2;">
+                        <select class="ap-input" id="snippetLang" style="flex:1;">
+                            <option value="javascript">JavaScript</option>
+                            <option value="python">Python</option>
+                            <option value="html">HTML</option>
+                            <option value="css">CSS</option>
+                            <option value="bash">Bash</option>
+                            <option value="sql">SQL</option>
+                            <option value="json">JSON</option>
+                            <option value="other">Diğeri</option>
+                        </select>
+                        <button class="ap-btn sm" onclick="saveSnippet()"><i class="fas fa-save"></i></button>
+                        <button class="ap-btn sm danger" onclick="toggleSnippetForm()"><i class="fas fa-times"></i></button>
+                    </div>
+                    <textarea class="snippet-ta" id="snippetCode" placeholder="Kodunu buraya yapıştır..."></textarea>
+                </div>
+                <div class="snippet-list" id="snippetList"></div>
+            </div>
+
+            <!-- Gizli Mesajlaşma -->
+            <div class="arda-card col-span-3">
+                <h2><i class="fas fa-user-secret" style="color:var(--ap); margin-right:8px;"></i>Gizli Mesajlaşma <span style="font-size:10px; color:#555; margin-left:8px; text-transform:none; letter-spacing:0; font-weight:normal;">— Sadece yetkili kullanıcılar</span></h2>
+                <div class="secret-notice">
+                    <i class="fas fa-shield-alt" style="margin-right:4px;"></i> ŞİFRELİ KANAL — MESAJLAR SUNUCU TARAFINDAN SAKLANMAZ
+                </div>
+                <div class="secret-chat">
+                    <div class="secret-chat-messages" id="secretMessages">
+                        <div style="text-align:center; padding:30px; color:#333; font-size:12px;">
+                            <i class="fas fa-lock" style="font-size:24px; display:block; margin-bottom:8px;"></i>
+                            Kanal bekleniyor...
+                        </div>
+                    </div>
+                    <div class="secret-chat-input-row">
+                        <input type="text" class="ap-input" id="secretInput" placeholder="Gizli mesaj..." style="flex:1;" onkeydown="if(event.key==='Enter') sendSecretMessage()">
+                        <button class="ap-btn" onclick="sendSecretMessage()"><i class="fas fa-paper-plane"></i> Gönder</button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div><!-- /tab-kisisel -->
+
+    <!-- ── KULLANICILAR TAB ── -->
+    <div id="tab-kullanicilar" class="new-tab" style="display:none">
+        <div class="panel" style="margin-bottom:20px;">
+            <h2><i class="fas fa-users"></i> Kullanıcı Yönetimi</h2>
+            <div class="toolbar">
+                <input type="text" class="fp-input" id="userSearchInput" placeholder="Kullanıcı ara..." style="flex:1; min-width:180px;" oninput="filterUsers()">
+                <select class="fp-input" id="roleFilter" onchange="filterUsers()">
+                    <option value="">Tüm Roller</option>
+                    <option value="Kurucu">Kurucu</option>
+                    <option value="admin">Admin</option>
+                    <option value="moderator">Moderatör</option>
+                    <option value="Personel">Personel</option>
+                    <option value="Kullanıcı">Kullanıcı</option>
+                </select>
+                <select class="fp-input" id="statusFilter" onchange="filterUsers()">
+                    <option value="">Tüm Durum</option>
+                    <option value="online">Online</option>
+                    <option value="offline">Offline</option>
+                    <option value="banned">Banlı</option>
+                </select>
+                <button class="btn btn-primary" onclick="loadAllUsers()"><i class="fas fa-sync-alt"></i> Yenile</button>
+            </div>
+            <div class="fp-table-wrap">
+                <table class="fp-table" id="usersTable">
+                    <thead>
+                        <tr>
+                            <th>Kullanıcı</th>
+                            <th>Rol</th>
+                            <th>Durum</th>
+                            <th>Kayıt Tarihi</th>
+                            <th>Son Giriş</th>
+                            <th>Mesaj</th>
+                            <th>İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody id="usersTableBody">
+                        <tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:30px;">Yükleniyor...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div id="userTableMeta" style="font-size:12px; color:var(--text-muted); margin-top:10px;"></div>
+        </div>
+    </div>
+
+    <!-- ── ANALİTİK TAB ── -->
+    <div id="tab-analitik" class="new-tab" style="display:none">
+        <div class="stat-cards" style="margin-bottom:20px;" id="analyticsStatCards">
+            <div class="stat-card"><div class="stat-card-icon sci-blue"><i class="fas fa-users"></i></div><div class="stat-card-body"><span class="stat-card-value" id="aTotalUsers">—</span><span class="stat-card-label">Toplam Kullanıcı</span></div></div>
+            <div class="stat-card"><div class="stat-card-icon sci-green"><i class="fas fa-user-plus"></i></div><div class="stat-card-body"><span class="stat-card-value" id="aNewUsers">—</span><span class="stat-card-label">Bu Hafta Yeni</span></div></div>
+            <div class="stat-card"><div class="stat-card-icon sci-purple"><i class="fas fa-envelope"></i></div><div class="stat-card-body"><span class="stat-card-value" id="aTotalMessages">—</span><span class="stat-card-label">Toplam Mesaj</span></div></div>
+            <div class="stat-card"><div class="stat-card-icon sci-warn"><i class="fas fa-clock"></i></div><div class="stat-card-body"><span class="stat-card-value" id="aAvgSession">—</span><span class="stat-card-label">Ort. Oturum</span></div></div>
+        </div>
+        <div class="chart-grid">
+            <div class="chart-card" style="grid-column: span 2;">
+                <h3><i class="fas fa-envelope" style="margin-right:6px;color:var(--primary)"></i>Son 7 Gün Mesaj Aktivitesi</h3>
+                <canvas id="chartMessages"></canvas>
+            </div>
+        </div>
+        <div class="chart-grid-3" style="margin-top:20px;">
+            <div class="chart-card">
+                <h3><i class="fas fa-clock" style="margin-right:6px;color:var(--accent)"></i>Aktif Saatler</h3>
+                <canvas id="chartHours"></canvas>
+            </div>
+            <div class="chart-card">
+                <h3><i class="fas fa-user-plus" style="margin-right:6px;color:var(--success)"></i>Kullanıcı Büyüme</h3>
+                <canvas id="chartGrowth"></canvas>
+            </div>
+            <div class="chart-card">
+                <h3><i class="fas fa-pie-chart" style="margin-right:6px;color:var(--warn)"></i>Rol Dağılımı</h3>
+                <canvas id="chartRoles"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── LOGLAR TAB ── -->
+    <div id="tab-loglar" class="new-tab" style="display:none">
+        <div class="panel">
+            <h2><i class="fas fa-list-alt"></i> Sunucu Logları</h2>
+            <div class="toolbar">
+                <input type="text" class="fp-input" id="logSearch" placeholder="Log'larda ara..." style="flex:1;" oninput="filterLogs()">
+                <select class="fp-input" id="logLevelFilter" onchange="filterLogs()">
+                    <option value="">Tüm Seviyeler</option>
+                    <option value="INFO">INFO</option>
+                    <option value="WARN">WARN</option>
+                    <option value="ERROR">ERROR</option>
+                    <option value="SYSTEM">SYSTEM</option>
+                </select>
+                <button class="btn btn-primary" onclick="loadLogs()"><i class="fas fa-sync-alt"></i> Yenile</button>
+                <button class="btn btn-danger" onclick="clearLogView()"><i class="fas fa-trash"></i> Temizle</button>
+                <button class="btn" id="liveLogBtn" onclick="toggleLiveLog()"><i class="fas fa-circle" style="color:var(--danger);font-size:8px;margin-right:4px;"></i> Canlı</button>
+            </div>
+            <div class="log-viewer" id="logViewer">
+                <div style="text-align:center; color:var(--text-muted); padding:40px;">Log yüklemek için "Yenile" butonuna tıkla veya Canlı modu aç.</div>
+            </div>
+            <div style="font-size:12px; color:var(--text-muted); margin-top:8px;" id="logMeta"></div>
+        </div>
+    </div>
+
+    <!-- ── ODALAR TAB ── -->
+    <div id="tab-odalar" class="new-tab" style="display:none">
+        <div class="panel" style="margin-bottom:20px;">
+            <h2><i class="fas fa-door-open"></i> Oda Yönetimi</h2>
+            <div class="toolbar">
+                <input type="text" class="fp-input" id="roomSearch" placeholder="Oda ara..." style="flex:1;" oninput="filterRooms()">
+                <button class="btn btn-primary" onclick="loadRooms()"><i class="fas fa-sync-alt"></i> Yenile</button>
+                <button class="btn btn-danger" onclick="closeAllRooms()"><i class="fas fa-times-circle"></i> Tümünü Kapat</button>
+            </div>
+            <div class="room-list" id="roomList">
+                <div style="color:var(--text-muted); font-size:13px; padding:20px;">Yükleniyor...</div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2><i class="fas fa-history"></i> Oda Mesaj Geçmişi</h2>
+            <div class="toolbar">
+                <input type="text" class="fp-input" id="roomHistoryInput" placeholder="Oda adı girin..." style="flex:1;">
+                <button class="btn btn-primary" onclick="loadRoomHistory()"><i class="fas fa-search"></i> Getir</button>
+            </div>
+            <div id="roomHistory" style="max-height:300px; overflow-y:auto;">
+                <div style="color:var(--text-muted); font-size:13px;">Oda adı girerek mesaj geçmişini görüntüleyin.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── AYARLAR TAB ── -->
+    <div id="tab-ayarlar" class="new-tab" style="display:none">
+        <div class="settings-grid">
+            <div class="settings-card">
+                <h3><i class="fas fa-server" style="margin-right:6px;color:var(--primary)"></i>Sunucu Ayarları</h3>
+                <div class="setting-row">
+                    <div><div class="setting-label">Bakım Modu</div><div class="setting-desc">Aktifken sadece kurucu giriş yapabilir</div></div>
+                    <label class="toggle-switch"><input type="checkbox" id="settingMaintenance" onchange="saveSetting('maintenance', this.checked)"><span class="toggle-slider"></span></label>
+                </div>
+                <div class="setting-row">
+                    <div><div class="setting-label">Kayıt Açık</div><div class="setting-desc">Yeni kullanıcı kaydına izin ver</div></div>
+                    <label class="toggle-switch"><input type="checkbox" id="settingRegister" checked onchange="saveSetting('registerOpen', this.checked)"><span class="toggle-slider"></span></label>
+                </div>
+                <div class="setting-row">
+                    <div><div class="setting-label">Maksimum Kullanıcı</div><div class="setting-desc">Eş zamanlı bağlantı limiti</div></div>
+                    <input type="number" class="fp-number" id="settingMaxUsers" value="100" min="1" max="9999" onchange="saveSetting('maxUsers', this.value)">
+                </div>
+                <div class="setting-row">
+                    <div><div class="setting-label">Mesaj Hız Limiti</div><div class="setting-desc">Saniyede max mesaj/kullanıcı</div></div>
+                    <input type="number" class="fp-number" id="settingRateLimit" value="5" min="1" max="100" onchange="saveSetting('rateLimit', this.value)">
+                </div>
+            </div>
+            <div class="settings-card">
+                <h3><i class="fas fa-comment-alt" style="margin-right:6px;color:var(--accent)"></i>Mesajlaşma Ayarları</h3>
+                <div class="setting-row">
+                    <div><div class="setting-label">Küfür Filtresi</div><div class="setting-desc">Uygunsuz kelimeleri otomatik sansürle</div></div>
+                    <label class="toggle-switch"><input type="checkbox" id="settingProfanity" onchange="saveSetting('profanityFilter', this.checked)"><span class="toggle-slider"></span></label>
+                </div>
+                <div class="setting-row">
+                    <div><div class="setting-label">Dosya Yükleme</div><div class="setting-desc">Kullanıcıların dosya göndermesine izin ver</div></div>
+                    <label class="toggle-switch"><input type="checkbox" id="settingFileUpload" checked onchange="saveSetting('fileUpload', this.checked)"><span class="toggle-slider"></span></label>
+                </div>
+                <div class="setting-row">
+                    <div><div class="setting-label">Maks. Mesaj Uzunluğu</div><div class="setting-desc">Karakter sınırı</div></div>
+                    <input type="number" class="fp-number" id="settingMaxMsgLen" value="1000" min="50" max="5000" onchange="saveSetting('maxMsgLen', this.value)">
+                </div>
+                <div class="setting-row">
+                    <div><div class="setting-label">Okundu Bilgisi</div><div class="setting-desc">Mesaj okundu bildirimlerini göster</div></div>
+                    <label class="toggle-switch"><input type="checkbox" id="settingReadReceipts" checked onchange="saveSetting('readReceipts', this.checked)"><span class="toggle-slider"></span></label>
+                </div>
+            </div>
+            <div class="settings-card" style="grid-column: span 2;">
+                <h3><i class="fas fa-bullhorn" style="margin-right:6px;color:var(--warn)"></i>Günün Mesajı (MOTD)</h3>
+                <textarea class="fp-textarea" id="settingMotd" placeholder="Giriş ekranında gösterilecek mesaj..."></textarea>
+                <div style="display:flex; gap:8px; margin-top:10px; justify-content:flex-end;">
+                    <button class="btn" onclick="clearMotd()"><i class="fas fa-times"></i> Temizle</button>
+                    <button class="btn btn-primary" onclick="saveMotd()"><i class="fas fa-save"></i> MOTD Kaydet &amp; Yayınla</button>
+                </div>
+            </div>
+        </div>
+        <div style="margin-top:20px; text-align:right;">
+            <button class="btn btn-primary" onclick="loadSettings()"><i class="fas fa-sync-alt"></i> Sunucudan Yükle</button>
+        </div>
+    </div>
+
+    <!-- ── GÜVENLİK TAB ── -->
+    <div id="tab-guvenlik" class="new-tab" style="display:none">
+        <div class="grid" style="margin-bottom:20px;">
+            <div class="panel">
+                <h2><i class="fas fa-ban"></i> Banlı IP Adresleri</h2>
+                <div class="toolbar">
+                    <input type="text" class="fp-input" id="ipBanInput" placeholder="IP adresi..." style="flex:1;">
+                    <input type="text" class="fp-input" id="ipBanReason" placeholder="Sebep..." style="flex:1;">
+                    <button class="btn btn-danger" onclick="banIP()"><i class="fas fa-ban"></i> Banla</button>
+                    <button class="btn btn-primary" onclick="loadBannedIPs()"><i class="fas fa-sync-alt"></i> Yenile</button>
+                </div>
+                <div class="ip-list" id="ipList">
+                    <div style="color:var(--text-muted); font-size:13px; padding:20px; text-align:center;">Yükleniyor...</div>
+                </div>
+            </div>
+            <div class="panel">
+                <h2><i class="fas fa-exclamation-triangle" style="color:var(--warn)"></i> Şüpheli Aktiviteler</h2>
+                <div class="toolbar">
+                    <button class="btn btn-primary" onclick="loadThreats()"><i class="fas fa-sync-alt"></i> Yenile</button>
+                    <button class="btn btn-danger" onclick="clearThreats()"><i class="fas fa-trash"></i> Temizle</button>
+                </div>
+                <div class="threat-list" id="threatList">
+                    <div style="color:var(--text-muted); font-size:13px; padding:20px; text-align:center;">Yükleniyor...</div>
+                </div>
+            </div>
+        </div>
+        <div class="panel">
+            <h2><i class="fas fa-history"></i> Güvenlik Olay Geçmişi</h2>
+            <div class="fp-table-wrap">
+                <table class="fp-table" id="securityLogTable">
+                    <thead><tr><th>Zaman</th><th>Olay</th><th>Kullanıcı / IP</th><th>Detay</th><th>Durum</th></tr></thead>
+                    <tbody id="securityLogBody">
+                        <tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:30px;">Yükleniyor...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── KULLANICI DETAY YAN PANELİ ── -->
+    <div class="fup-overlay" id="fupOverlay" onclick="closeUserPanel()"></div>
+    <div class="fup-panel" id="fupPanel">
+        <div class="fup-header">
+            <h3><i class="fas fa-user-edit" style="margin-right:8px; color:var(--primary);"></i>Kullanıcı Detayı</h3>
+            <i class="fas fa-times fup-close" onclick="closeUserPanel()"></i>
+        </div>
+        <div class="fup-body">
+            <!-- Avatar + İsim -->
+            <div class="fup-avatar-row">
+                <img id="fupAvatar" src="" class="fup-avatar" onerror="this.src='https://ui-avatars.com/api/?name=?&background=random'">
+                <div>
+                    <div class="fup-name" id="fupName">—</div>
+                    <div class="fup-id" id="fupId">#—</div>
+                    <div class="fup-badges" id="fupBadges"></div>
+                </div>
+            </div>
+
+            <!-- Bilgi Izgarası -->
+            <div class="fup-info-grid">
+                <div class="fup-info-item">
+                    <div class="fup-info-label">Durum</div>
+                    <div class="fup-info-value" id="fupStatus">—</div>
+                </div>
+                <div class="fup-info-item">
+                    <div class="fup-info-label">Mesaj Sayısı</div>
+                    <div class="fup-info-value" id="fupMsgCount">—</div>
+                </div>
+                <div class="fup-info-item">
+                    <div class="fup-info-label">Kayıt Tarihi</div>
+                    <div class="fup-info-value" id="fupJoinDate">—</div>
+                </div>
+                <div class="fup-info-item">
+                    <div class="fup-info-label">Son Giriş</div>
+                    <div class="fup-info-value" id="fupLastLogin">—</div>
+                </div>
+                <div class="fup-info-item">
+                    <div class="fup-info-label">Son IP</div>
+                    <div class="fup-info-value" id="fupLastIp" style="font-family:monospace;">—</div>
+                </div>
+                <div class="fup-info-item">
+                    <div class="fup-info-label">Son Görülme</div>
+                    <div class="fup-info-value" id="fupLastSeen">—</div>
+                </div>
+                <div class="fup-info-item" style="grid-column:span 2;">
+                    <div class="fup-info-label">Cihaz</div>
+                    <div class="fup-info-value" id="fupDevice" style="font-size:11px;">—</div>
+                </div>
+                <div class="fup-info-item" style="grid-column:span 2;">
+                    <div class="fup-info-label">Hakkında</div>
+                    <div class="fup-info-value" id="fupAbout" style="font-style:italic;">—</div>
+                </div>
+            </div>
+
+            <!-- Hızlı İşlemler -->
+            <div class="fup-section-title">Hızlı İşlemler</div>
+            <div class="fup-actions" id="fupActions"></div>
+
+            <!-- Düzenleme Bölümü -->
+            <div class="fup-section-title">Düzenleme</div>
+            <div class="fup-edit-section">
+                <div class="fp-modal-row">
+                    <label>Rol</label>
+                    <select class="fp-input" id="editRole" style="width:100%; box-sizing:border-box;">
+                        <option value="user">Kullanıcı</option>
+                        <option value="staff">Personel</option>
+                        <option value="moderator">Moderatör</option>
+                        <option value="admin">Admin</option>
+                        <option value="founder">Kurucu</option>
+                    </select>
+                </div>
+                <div class="fp-modal-row" style="margin-bottom:0;">
+                    <label>Hakkında Düzenle</label>
+                    <input type="text" class="fp-input" id="editAboutInput" placeholder="Profil yazısı..." style="width:100%; box-sizing:border-box;">
+                </div>
+            </div>
+            <div style="display:flex; gap:8px; margin-top:12px;">
+                <button class="btn" style="flex:1;" onclick="closeUserPanel()"><i class="fas fa-times"></i> İptal</button>
+                <button class="btn btn-primary" style="flex:2;" onclick="saveUserEdit()"><i class="fas fa-save"></i> Değişiklikleri Kaydet</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Eski modal (uyumluluk için hidden) -->
+    <input type="hidden" id="editUsername">
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        const terminal = document.getElementById('terminal');
+        const cmdInput = document.getElementById('cmdInput');
+        const urlParams = new URLSearchParams(window.location.search);
+        const currentUsername = urlParams.get('username');
+        let commandHistory = [];
+        let historyIndex = -1;
+        let isLogStreaming = false;
+
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('clock').innerText = now.toLocaleTimeString();
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        function loadTerminal() {
+            log('Sistem başlatıldı...', 'system');
+            log(`Kullanıcı: ${currentUsername}`, 'system');
+            log('Yetki seviyesi: KURUCU (ROOT)', 'system');
+        }
+
+        socket.on('connect', () => {
+            socket.emit('join', currentUsername);
+            log('Sunucuya bağlanıldı.', 'system');
+            socket.emit('founder get stats');
+        });
+
+        cmdInput.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') {
+                const cmd = this.value.trim();
+                if (cmd) {
+                    // Add to history
+                    if (commandHistory[0] !== cmd) { // Don't add duplicates back-to-back
+                        commandHistory.unshift(cmd);
+                        if (commandHistory.length > 50) { // Limit history size
+                            commandHistory.pop();
+                        }
+                    }
+                    historyIndex = -1; // Reset history index
+
+                    // İstemci tarafı komutları
+                    if (cmd.trim().toLowerCase() === 'clear' || cmd.trim().toLowerCase() === 'temizle') {
+                        terminal.innerHTML = '';
+                        this.value = '';
+                        return;
+                    }
+                    execCmd(cmd);
+                    this.value = '';
+                }
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (historyIndex < commandHistory.length - 1) {
+                    historyIndex++;
+                    this.value = commandHistory[historyIndex];
+                }
+            } else if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                if (historyIndex > 0) {
+                    historyIndex--;
+                    this.value = commandHistory[historyIndex];
+                } else {
+                    historyIndex = -1;
+                    this.value = '';
+                }
+            }
+        });
+
+        function execCmd(cmd) {
+            if (!cmd || !cmd.trim()) return;
+            log(`> ${cmd}`, 'user');
+            socket.emit('founder command', cmd);
+        }
+
+        function promptLoginAs() {
+            let user = prompt("Hangi kullanıcı olarak giriş yapmak istiyorsunuz?");
+            if (user) {
+                user = user.trim();
+            }
+            if (user) {
+                execCmd(`login as ${user}`); // İngilizce komut daha güvenlidir
+            } else {
+                log('İşlem iptal edildi veya kullanıcı adı girilmedi.', 'warn');
+            }
+        }
+
+        function toggleLogStream() {
+            execCmd('logs stream');
+        }
+
+        function updateLogStreamButton() {
+            const btn = document.getElementById('logStreamBtn');
+            if (!btn) return;
+            if (isLogStreaming) {
+                btn.innerHTML = '<i class="fas fa-stop-circle"></i> Canlı İzlemeyi Durdur';
+                btn.classList.add('btn-danger');
+            } else {
+                btn.innerHTML = '<i class="fas fa-stream"></i> Logları Canlı İzle';
+                btn.classList.remove('btn-danger');
+            }
+        }
+
+        function log(msg, type = 'info') {
+            const div = document.createElement('div');
+            div.innerText = msg;
+            div.className = 'log-' + type;
+            terminal.appendChild(div);
+            terminal.scrollTop = terminal.scrollHeight;
+        }
+
+        socket.on('log stream state', ({ streaming }) => {
+            isLogStreaming = streaming;
+            updateLogStreamButton();
+        });
+
+        socket.on('founder log entry', (logEntry) => {
+            const time = new Date(logEntry.timestamp).toLocaleTimeString('tr-TR');
+            const colorMap = { 'ERROR': 'error', 'WARN': 'warn', 'INFO': 'success' };
+            const type = colorMap[logEntry.level] || 'info';
+            // Mesajı formatla ve terminale yazdır
+            const message = `[${logEntry.level}] ${time} - ${logEntry.message}`;
+            log(message, type);
+        });
+
+        socket.on('founder terminal output', (data) => {
+            log(data.message, data.type);
+        });
+
+        socket.on('founder redirect', (url) => {
+            const win = window.open(url, '_blank');
+            
+            log('Yönlendirme linki oluşturuldu.', 'system');
+
+            // Her durumda linki göster (Popup engellense bile erişim olsun)
+            const link = document.createElement('a');
+            link.href = url;
+            link.target = '_blank';
+            link.innerText = '>> GİRİŞ YAPMAK İÇİN TIKLA <<';
+            link.className = 'terminal-link';
+            link.style.display = 'block';
+            terminal.appendChild(document.createElement('br'));
+            terminal.appendChild(link);
+            terminal.scrollTop = terminal.scrollHeight;
+            
+            if (!win) {
+                log('⚠️ Otomatik yönlendirme tarayıcı tarafından engellendi. Yukarıdaki linki kullanın.', 'warn');
+            }
+        });
+
+        socket.on('founder stats update', (stats) => {
+            const cpu = parseFloat(stats.cpu) || 0;
+            const ram = parseFloat(stats.ram) || 0;
+
+            document.getElementById('cpuLoad').innerText = stats.cpu + '%';
+            document.getElementById('ramUsage').innerText = stats.ram + '%';
+            document.getElementById('uptime').innerText = stats.uptime;
+            document.getElementById('socketCount').innerText = stats.sockets;
+            document.getElementById('onlineCount').innerText = stats.sockets;
+
+            const cpuBar = document.getElementById('cpuBar');
+            cpuBar.style.width = cpu + '%';
+            cpuBar.className = 'progress-fill ' + (cpu > 80 ? 'pf-danger' : cpu > 50 ? 'pf-warn' : 'pf-blue');
+
+            const ramBar = document.getElementById('ramBar');
+            ramBar.style.width = ram + '%';
+            ramBar.className = 'progress-fill ' + (ram > 80 ? 'pf-danger' : ram > 50 ? 'pf-warn' : 'pf-blue');
+
+            if (stats.totalUsers !== undefined) document.getElementById('totalUsers').innerText = stats.totalUsers;
+            if (stats.activeRooms !== undefined) document.getElementById('activeRooms').innerText = stats.activeRooms;
+            if (stats.todayMessages !== undefined) document.getElementById('todayMessages').innerText = stats.todayMessages;
+        });
+
+        // Stats update loop
+        setInterval(() => {
+            socket.emit('founder get stats');
+        }, 3000);
+
+        // Kurucu kimlik bilgisini sol üst köşeye yaz
+        if (currentUsername) {
+            const nameLabel = document.getElementById('founderNameLabel');
+            const avatarImg = document.getElementById('founderAvatarImg');
+            const avatarFallback = document.getElementById('founderAvatarFallback');
+            if (nameLabel) nameLabel.textContent = currentUsername;
+            if (avatarFallback) avatarFallback.textContent = currentUsername.charAt(0).toUpperCase();
+            // Avatarı API'den çek
+            fetch(`/api/dashboard-user-data?username=${encodeURIComponent(currentUsername)}`)
+                .then(r => r.json())
+                .then(data => {
+                    const avatar = data?.profile?.avatar || data?.avatar || '';
+                    if (avatar && avatarImg) {
+                        avatarImg.src = avatar;
+                        avatarImg.style.display = 'block';
+                        if (avatarFallback) avatarFallback.style.display = 'none';
+                        avatarImg.onerror = () => {
+                            avatarImg.style.display = 'none';
+                            if (avatarFallback) avatarFallback.style.display = 'flex';
+                        };
+                    }
+                }).catch(() => {});
+        }
+
+        // Panel linklerini kullanıcı adıyla doldur
+        document.getElementById('link-dashboard').href = `/choice?username=${encodeURIComponent(currentUsername)}`;
+        document.getElementById('link-admin').href = `/admin?username=${encodeURIComponent(currentUsername)}`;
+        document.getElementById('link-moderator').href = `/moderator?username=${encodeURIComponent(currentUsername)}`;
+        document.getElementById('link-staff').href = `/staff?username=${encodeURIComponent(currentUsername)}`;
+        document.getElementById('link-ekip').href = `/ekip?username=${encodeURIComponent(currentUsername)}`;
+        document.getElementById('link-user').href = `/user-panel?username=${encodeURIComponent(currentUsername)}`;
+
+        function togglePanelMenu(e) {
+            e.stopPropagation();
+            document.getElementById('panelDropdown').classList.toggle('open');
+        }
+        document.addEventListener('click', () => {
+            document.getElementById('panelDropdown').classList.remove('open');
+        });
+
+        // ── Online kullanıcı listesi ──
+        socket.on('founder online users', (users) => {
+            document.getElementById('onlineCount').innerText = users.length;
+            const list = document.getElementById('userList');
+            if (!users.length) {
+                list.innerHTML = '<div style="color:var(--text-muted);font-size:13px;">Şu an kimse yok.</div>';
+                return;
+            }
+            list.innerHTML = '';
+            users.forEach(u => {
+                const username = u.username || u;
+                const avatar = u.avatar || '';
+                const initials = username.substring(0, 2).toUpperCase();
+                const avatarHtml = avatar
+                    ? `<img src="${avatar}" style="width:32px;height:32px;border-radius:50%;object-fit:cover;flex-shrink:0;" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+                       <div class="user-avatar" style="display:none">${initials}</div>`
+                    : `<div class="user-avatar">${initials}</div>`;
+                const item = document.createElement('div');
+                item.className = 'user-item';
+                item.innerHTML = `
+                    ${avatarHtml}
+                    <span class="user-name">${username}</span>
+                    <div class="user-dot"></div>
+                    <div class="user-actions">
+                        <button class="user-btn info" title="Login As" onclick="execCmd('login as ${username}')"><i class="fas fa-sign-in-alt"></i></button>
+                        <button class="user-btn" title="Kick" onclick="execCmd('kick ${username}')"><i class="fas fa-user-times"></i></button>
+                    </div>`;
+                list.appendChild(item);
+            });
+        });
+
+        // ── Bildirim Dropdown ──
+        let notifCount = 0;
+        let notifItems = [];
+
+        function toggleNotifDropdown(e) {
+            e.stopPropagation();
+            const dd = document.getElementById('notifDropdown');
+            dd.classList.toggle('open');
+            if (dd.classList.contains('open')) {
+                notifCount = 0;
+                document.getElementById('notifBadge').classList.remove('show');
+                renderNotifList();
+            }
+        }
+
+        document.addEventListener('click', () => {
+            document.getElementById('notifDropdown')?.classList.remove('open');
+        });
+
+        function renderNotifList() {
+            const list = document.getElementById('notifList');
+            if (!notifItems.length) {
+                list.innerHTML = '<div class="notif-empty"><i class="fas fa-bell-slash" style="display:block;font-size:20px;margin-bottom:8px;"></i>Bildirim yok</div>';
+                return;
+            }
+            const iconMap = { join: 'ni-green', leave: 'ni-red', ban: 'ni-warn', cmd: 'ni-blue', error: 'ni-red' };
+            const faMap   = { join: 'fa-sign-in-alt', leave: 'fa-sign-out-alt', ban: 'fa-ban', cmd: 'fa-terminal', error: 'fa-exclamation-triangle' };
+            list.innerHTML = notifItems.slice(0, 20).map(n => {
+                const ic = iconMap[n.type] || 'ni-blue';
+                const fa = faMap[n.type]   || 'fa-info-circle';
+                const time = new Date(n.time).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+                return `<div class="notif-item">
+                    <div class="notif-icon ${ic}"><i class="fas ${fa}"></i></div>
+                    <div>
+                        <div class="notif-text">${escapeHtml(n.text)}</div>
+                        <div class="notif-time">${time}</div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function clearNotifs() {
+            notifItems = [];
+            notifCount = 0;
+            document.getElementById('notifBadge').classList.remove('show');
+            renderNotifList();
+        }
+
+        function openNotifPanel() { toggleNotifDropdown({ stopPropagation: () => {} }); }
+
+        // ── Aktivite akışı ──
+        function addActivity(text, type) {
+            notifItems.unshift({ text, type, time: Date.now() });
+            if (notifItems.length > 50) notifItems.pop();
+
+            const feed = document.getElementById('activityFeed');
+            if (feed.querySelector('[data-empty]')) feed.innerHTML = '';
+            const colorMap = { join: 'ad-green', leave: 'ad-red', ban: 'ad-warn', cmd: 'ad-blue', error: 'ad-warn' };
+            const dotClass = colorMap[type] || 'ad-blue';
+            const now = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+            const item = document.createElement('div');
+            item.className = 'activity-item';
+            item.innerHTML = `<div class="activity-dot ${dotClass}"></div><span class="activity-text">${text}</span><span class="activity-time">${now}</span>`;
+            feed.insertBefore(item, feed.firstChild);
+            if (feed.children.length > 30) feed.lastChild.remove();
+
+            const dd = document.getElementById('notifDropdown');
+            if (dd && dd.classList.contains('open')) {
+                renderNotifList();
+            } else {
+                notifCount++;
+                const badge = document.getElementById('notifBadge');
+                badge.innerText = notifCount > 99 ? '99+' : notifCount;
+                badge.classList.add('show');
+            }
+        }
+
+        socket.on('founder activity', (ev) => {
+            addActivity(ev.text, ev.type);
+        });
+
+
+        // ── Kullanıcı arama ──
+        let foundUser = null;
+        function searchUser() {
+            const q = document.getElementById('searchInput').value.trim();
+            if (!q) return;
+            foundUser = q;
+            document.getElementById('searchResultName').innerText = q;
+            document.getElementById('searchResult').classList.add('show');
+            log(`> Kullanıcı arandı: ${q}`, 'system');
+            socket.emit('founder command', `info ${q}`);
+        }
+        // searchInput moved to Kullanıcılar tab
+
+        function actionOnFound(action) {
+            if (!foundUser) return;
+            execCmd(`${action} ${foundUser}`);
+        }
+
+        // ── Duyuru gönder ──
+        function sendAnnouncement() {
+            const text = document.getElementById('annText').value.trim();
+            if (!text) return;
+            execCmd(`announce ${text}`);
+            document.getElementById('annText').value = '';
+            addActivity(`Duyuru gönderildi: "${text.substring(0, 40)}${text.length > 40 ? '...' : ''}"`, 'cmd');
+        }
+
+        // ── Periyodik güncelleme ──
+        setInterval(() => {
+            socket.emit('founder get online users');
+            socket.emit('founder get stats');
+        }, 5000);
+        socket.on('connect', () => { socket.emit('founder get online users'); });
+
+        // Sayfa yüklendiğinde terminali yükle
+        loadTerminal();
+        window.scrollTo(0, 0);
+
+        // URL'den tab parametresi varsa o taba geç
+        const urlTab = new URLSearchParams(window.location.search).get('tab');
+        if (urlTab) switchTab(urlTab);
+
+
+        // ── Tab Switcher ──
+        const ALL_TABS = ['yonetim', 'kullanicilar', 'analitik', 'loglar', 'odalar', 'ayarlar', 'guvenlik', 'araclar', 'kisisel'];
+        function switchTab(tab) {
+            ALL_TABS.forEach(t => {
+                const el = document.getElementById('tab-' + t);
+                const btn = document.getElementById('tabBtn-' + t);
+                if (el) el.style.display = t === tab ? 'block' : 'none';
+                if (btn) btn.classList.toggle('active', t === tab);
+            });
+            if (tab === 'kisisel') socket.emit('user get stats');
+            if (tab === 'kullanicilar') loadAllUsers();
+            if (tab === 'analitik') loadAnalytics();
+            if (tab === 'loglar') loadLogs();
+            if (tab === 'odalar') loadRooms();
+            if (tab === 'ayarlar') loadSettings();
+            if (tab === 'guvenlik') { loadBannedIPs(); loadThreats(); loadSecurityLog(); }
+        }
+
+        // ══════════════════════════════════════
+        // ── KULLANICILAR ──
+        // ══════════════════════════════════════
+        let allUsersData = [];
+
+        function loadAllUsers() {
+            socket.emit('founder get all users');
+        }
+
+        socket.on('founder all users', (users) => {
+            allUsersData = users || [];
+            renderUsersTable(allUsersData);
+        });
+
+        function renderUsersTable(users) {
+            const tbody = document.getElementById('usersTableBody');
+            const meta = document.getElementById('userTableMeta');
+            if (!tbody) return;
+            if (!users.length) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:30px;">Kullanıcı bulunamadı.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = users.map(u => {
+                const initials = (u.username || '?').substring(0, 2).toUpperCase();
+                const role = (u.role || 'user').toLowerCase();
+                const isBanned = u.banned;
+                const isOnline = u.online;
+                const statusDot = isOnline
+                    ? '<span class="status-dot sd-online"></span>Online'
+                    : '<span class="status-dot sd-offline"></span>Offline';
+                const roleBadge = `<span class="role-badge rb-${isBanned ? 'banned' : role}">${isBanned ? 'BANLI' : (u.role || 'user')}</span>`;
+                const joinDate = u.joinDate ? new Date(u.joinDate).toLocaleDateString('tr-TR') : '—';
+                const lastLogin = u.lastLogin ? new Date(u.lastLogin).toLocaleDateString('tr-TR') : '—';
+                const msgCount = u.messageCount ?? '—';
+                return `<tr>
+                    <td>
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            ${u.avatar
+                                ? `<img src="${u.avatar}" style="width:32px;height:32px;border-radius:50%;object-fit:cover;flex-shrink:0;" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--accent));display:none;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0;">${initials}</div>`
+                                : `<div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--accent));display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0;">${initials}</div>`}
+                            <span style="font-weight:500;">${escapeHtml(u.username)}</span>
+                        </div>
+                    </td>
+                    <td>${roleBadge}</td>
+                    <td style="font-size:12px;">${statusDot}</td>
+                    <td style="color:var(--text-muted);font-size:12px;">${joinDate}</td>
+                    <td style="color:var(--text-muted);font-size:12px;">${lastLogin}</td>
+                    <td style="color:var(--text-muted);font-size:12px;">${msgCount}</td>
+                    <td>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                            <button class="btn" style="padding:4px 10px;font-size:11px;" onclick="openUserModal('${escapeHtml(u.username)}','${role}')"><i class="fas fa-edit"></i></button>
+                            <button class="btn" style="padding:4px 10px;font-size:11px;" onclick="execCmd('login as ${escapeHtml(u.username)}')"><i class="fas fa-sign-in-alt"></i></button>
+                            <button class="btn" style="padding:4px 10px;font-size:11px;" onclick="execCmd('kick ${escapeHtml(u.username)}')"><i class="fas fa-user-times"></i></button>
+                            <button class="btn btn-danger" style="padding:4px 10px;font-size:11px;" onclick="execCmd('${isBanned ? 'unban' : 'ban'} ${escapeHtml(u.username)}')">${isBanned ? '<i class="fas fa-unlock"></i>' : '<i class="fas fa-ban"></i>'}</button>
+                        </div>
+                    </td>
+                </tr>`;
+            }).join('');
+            if (meta) meta.innerText = `${users.length} kullanıcı gösteriliyor`;
+        }
+
+        function filterUsers() {
+            const q = document.getElementById('userSearchInput').value.toLowerCase();
+            const role = document.getElementById('roleFilter').value.toLowerCase();
+            const status = document.getElementById('statusFilter').value;
+            let filtered = allUsersData;
+            if (q) filtered = filtered.filter(u => u.username?.toLowerCase().includes(q));
+            if (role) filtered = filtered.filter(u => (u.role || 'user').toLowerCase() === role);
+            if (status === 'online') filtered = filtered.filter(u => u.online && !u.banned);
+            if (status === 'offline') filtered = filtered.filter(u => !u.online && !u.banned);
+            if (status === 'banned') filtered = filtered.filter(u => u.banned);
+            renderUsersTable(filtered);
+        }
+
+        let fupCurrentUser = null;
+
+        function openUserModal(username, role) {
+            // Tam veriyi allUsersData'dan bul
+            const user = allUsersData.find(u => u.username === username) || { username, role };
+            openUserPanel(user);
+        }
+
+        function openUserPanel(user) {
+            fupCurrentUser = user;
+            const isFounderUser = user.roles?.includes('founder') || user.role === 'founder';
+            const isBanned = user.banned;
+            const isOnline = user.online;
+
+            // Avatar
+            const avatarSrc = user.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.username)}&background=random&size=128`;
+            document.getElementById('fupAvatar').src = avatarSrc;
+            document.getElementById('fupName').textContent = user.username;
+            document.getElementById('fupId').textContent = user.messageCount !== undefined ? `${user.messageCount} mesaj` : '';
+
+            // Rol badge'leri
+            const roleColors = { founder:'#ffd700', admin:'#ef4444', moderator:'#8b5cf6', staff:'#3b82f6', user:'#6b7280' };
+            const roleLabels = { founder:'Kurucu', admin:'Admin', moderator:'Moderatör', staff:'Personel', user:'Kullanıcı' };
+            const roles = user.roles || [user.role || 'user'];
+            document.getElementById('fupBadges').innerHTML = roles.map(r => {
+                const c = roleColors[r] || '#6b7280';
+                return `<span style="background:${c}22;color:${c};border:1px solid ${c}66;padding:2px 10px;border-radius:20px;font-size:11px;font-weight:700;">${roleLabels[r]||r}</span>`;
+            }).join('') + (isBanned ? '<span style="background:#ef444422;color:#ef4444;border:1px solid #ef444466;padding:2px 10px;border-radius:20px;font-size:11px;font-weight:700;">BANLANDI</span>' : '');
+
+            // Bilgi
+            document.getElementById('fupStatus').innerHTML = isOnline
+                ? '<span style="color:#4ade80;">● Çevrimiçi</span>'
+                : '<span style="color:#6b7280;">○ Çevrimdışı</span>';
+            document.getElementById('fupMsgCount').textContent = user.messageCount ?? '—';
+            const _joinDate = user.registeredAt || user.joinDate;
+            const _lastLogin = user.lastSeen || user.lastLogin;
+            document.getElementById('fupJoinDate').textContent = _joinDate ? new Date(_joinDate).toLocaleDateString('tr-TR') : '—';
+            document.getElementById('fupLastLogin').textContent = _lastLogin ? new Date(_lastLogin).toLocaleString('tr-TR') : '—';
+            document.getElementById('fupLastIp').textContent = user.lastIp || '—';
+            document.getElementById('fupLastSeen').textContent = user.lastSeen ? new Date(user.lastSeen).toLocaleString('tr-TR') : '—';
+            document.getElementById('fupDevice').textContent = user.lastUserAgent ? user.lastUserAgent.substring(0, 80) : '—';
+            document.getElementById('fupAbout').textContent = user.about || '—';
+
+            // Düzenleme alanları
+            document.getElementById('editUsername').value = user.username;
+            document.getElementById('editRole').value = user.role || 'user';
+            document.getElementById('editAboutInput').value = user.about || '';
+
+            // Aksiyon butonları
+            const actionsDiv = document.getElementById('fupActions');
+            if (isFounderUser) {
+                actionsDiv.innerHTML = `<div class="fup-action-btn fup-full" style="opacity:0.5;pointer-events:none;"><i class="fas fa-crown"></i> Kurucu kullanıcı — kısıtlı işlemler</div>`;
+            } else {
+                actionsDiv.innerHTML = `
+                    ${isBanned
+                        ? `<button class="fup-action-btn fup-success" onclick="fupBanToggle(false)"><i class="fas fa-unlock"></i> Yasağı Kaldır</button>`
+                        : `<button class="fup-action-btn fup-danger" onclick="fupBanToggle(true)"><i class="fas fa-ban"></i> Yasakla</button>`}
+                    ${isOnline
+                        ? `<button class="fup-action-btn fup-warn" onclick="fupKick()"><i class="fas fa-sign-out-alt"></i> Oturumu Kapat</button>`
+                        : `<button class="fup-action-btn fup-default" disabled><i class="fas fa-sign-out-alt"></i> Çevrimdışı</button>`}
+                    <button class="fup-action-btn fup-warn" onclick="fupWarn()"><i class="fas fa-exclamation-triangle"></i> Uyarı Gönder</button>
+                    <button class="fup-action-btn fup-default" onclick="fupResetAvatar()"><i class="fas fa-user-circle"></i> Avatar Sıfırla</button>
+                    <button class="fup-action-btn fup-blue" onclick="fupResetPassword()"><i class="fas fa-key"></i> Şifre Sıfırla (123456)</button>
+                    <button class="fup-action-btn fup-danger" onclick="fupDeleteUser()"><i class="fas fa-trash"></i> Kullanıcıyı Sil</button>
+                `;
+            }
+
+            // Paneli aç
+            document.getElementById('fupOverlay').classList.add('open');
+            setTimeout(() => document.getElementById('fupPanel').classList.add('open'), 10);
+        }
+
+        function closeUserPanel() {
+            document.getElementById('fupPanel').classList.remove('open');
+            setTimeout(() => document.getElementById('fupOverlay').classList.remove('open'), 300);
+            fupCurrentUser = null;
+        }
+        // Eski alias
+        function closeUserModal() { closeUserPanel(); }
+
+        function saveUserEdit() {
+            const username = document.getElementById('editUsername').value;
+            const role = document.getElementById('editRole').value;
+            const about = document.getElementById('editAboutInput').value.trim();
+            socket.emit('founder edit user', { username, role, newPassword: null });
+            if (about !== (fupCurrentUser?.about || '')) {
+                socket.emit('admin update user info', { targetUsername: username, data: { about } });
+            }
+            addActivity(`Kullanıcı düzenlendi: ${username} → ${role}`, 'cmd');
+            closeUserPanel();
+            setTimeout(loadAllUsers, 600);
+        }
+
+        function fupBanToggle(ban) {
+            const u = fupCurrentUser?.username; if (!u) return;
+            if (ban && !confirm(`${u} yasaklansın mı?`)) return;
+            if (!ban && !confirm(`${u} yasağı kaldırılsın mı?`)) return;
+            socket.emit(ban ? 'admin ban user' : 'admin unban user', u);
+            addActivity(`${u} ${ban ? 'yasaklandı' : 'yasağı kaldırıldı'}`, 'warn');
+            closeUserPanel();
+            setTimeout(loadAllUsers, 800);
+        }
+        function fupKick() {
+            const u = fupCurrentUser?.username; if (!u) return;
+            if (confirm(`${u} oturumu kapatılsın mı?`)) socket.emit('admin kick user', u);
+        }
+        function fupWarn() {
+            const u = fupCurrentUser?.username; if (!u) return;
+            const msg = prompt(`${u} için uyarı mesajı:`);
+            if (msg) socket.emit('admin warn user', { targetUsername: u, message: msg });
+        }
+        function fupResetPassword() {
+            const u = fupCurrentUser?.username; if (!u) return;
+            if (confirm(`${u} şifresi 123456 olarak sıfırlansın mı?`)) socket.emit('admin reset password', u);
+        }
+        function fupResetAvatar() {
+            const u = fupCurrentUser?.username; if (!u) return;
+            if (confirm(`${u} avatarı sıfırlansın mı?`)) socket.emit('admin reset avatar', u);
+        }
+        function fupDeleteUser() {
+            const u = fupCurrentUser?.username; if (!u) return;
+            if (confirm(`${u} KALICI olarak silinsin mi? Bu işlem geri alınamaz!`)) {
+                socket.emit('admin delete user', u);
+                closeUserPanel();
+                setTimeout(loadAllUsers, 800);
+            }
+        }
+
+        function banFromModal() {
+            fupBanToggle(true);
+        }
+
+        // Panel dışına tıklayınca kapanır (overlay üzerinden)
+        document.getElementById('fupOverlay')?.addEventListener('click', closeUserPanel);
+
+        // ══════════════════════════════════════
+        // ── ANALİTİK ──
+        // ══════════════════════════════════════
+        let chartMessages = null, chartHours = null, chartGrowth = null, chartRoles = null;
+
+        function loadAnalytics() {
+            socket.emit('founder get analytics');
+        }
+
+        socket.on('founder analytics', (data) => {
+            if (!data) return;
+            if (data.totalUsers !== undefined) document.getElementById('aTotalUsers').innerText = data.totalUsers;
+            if (data.newUsers !== undefined) document.getElementById('aNewUsers').innerText = data.newUsers;
+            if (data.totalMessages !== undefined) document.getElementById('aTotalMessages').innerText = data.totalMessages;
+            if (data.avgSession !== undefined) document.getElementById('aAvgSession').innerText = data.avgSession + 'dk';
+            if (data.dailyMessages) buildChartMessages(data.dailyMessages);
+            if (data.hourlyActivity) buildChartHours(data.hourlyActivity);
+            if (data.userGrowth) buildChartGrowth(data.userGrowth);
+            if (data.roleDist) buildChartRoles(data.roleDist);
+        });
+
+        const chartDefaults = { color: '#e2e8f0', borderColor: '#252d42' };
+
+        function buildChartMessages(daily) {
+            const ctx = document.getElementById('chartMessages');
+            if (!ctx) return;
+            if (chartMessages) chartMessages.destroy();
+            chartMessages = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: daily.map(d => d.date),
+                    datasets: [{
+                        label: 'Mesaj',
+                        data: daily.map(d => d.count),
+                        borderColor: '#4f8ef7',
+                        backgroundColor: 'rgba(79,142,247,0.1)',
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 4,
+                        pointBackgroundColor: '#4f8ef7'
+                    }]
+                },
+                options: { responsive: true, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#64748b' }, grid: { color: '#252d42' } }, y: { ticks: { color: '#64748b' }, grid: { color: '#252d42' }, beginAtZero: true } } }
+            });
+        }
+
+        function buildChartHours(hourly) {
+            const ctx = document.getElementById('chartHours');
+            if (!ctx) return;
+            if (chartHours) chartHours.destroy();
+            chartHours = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: hourly.map(h => h.hour + ':00'),
+                    datasets: [{ label: 'Aktif', data: hourly.map(h => h.count), backgroundColor: 'rgba(129,140,248,0.7)', borderRadius: 4 }]
+                },
+                options: { responsive: true, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#64748b', maxTicksLimit: 8 }, grid: { color: '#252d42' } }, y: { ticks: { color: '#64748b' }, grid: { color: '#252d42' }, beginAtZero: true } } }
+            });
+        }
+
+        function buildChartGrowth(growth) {
+            const ctx = document.getElementById('chartGrowth');
+            if (!ctx) return;
+            if (chartGrowth) chartGrowth.destroy();
+            chartGrowth = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: growth.map(g => g.date),
+                    datasets: [{ label: 'Kullanıcı', data: growth.map(g => g.total), borderColor: '#22c55e', backgroundColor: 'rgba(34,197,94,0.1)', fill: true, tension: 0.4, pointRadius: 3 }]
+                },
+                options: { responsive: true, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#64748b', maxTicksLimit: 6 }, grid: { color: '#252d42' } }, y: { ticks: { color: '#64748b' }, grid: { color: '#252d42' }, beginAtZero: false } } }
+            });
+        }
+
+        function buildChartRoles(roles) {
+            const ctx = document.getElementById('chartRoles');
+            if (!ctx) return;
+            if (chartRoles) chartRoles.destroy();
+            chartRoles = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(roles),
+                    datasets: [{ data: Object.values(roles), backgroundColor: ['#ffd700','#ef4444','#38bdf8','#818cf8','#64748b'], borderWidth: 0 }]
+                },
+                options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { color: '#64748b', padding: 12 } } }, cutout: '65%' }
+            });
+        }
+
+        // Demo analytics verisi (server event gelmezse)
+        function loadDemoAnalytics() {
+            const days = ['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
+            const dailyMessages = days.map((d, i) => ({ date: d, count: Math.floor(Math.random() * 200 + 50) }));
+            const hourlyActivity = Array.from({length: 24}, (_, i) => ({ hour: i, count: Math.floor(Math.random() * 80) }));
+            const growthDays = days.map((d, i) => ({ date: d, total: 10 + i * 3 + Math.floor(Math.random() * 5) }));
+            const roleDist = { Kullanıcı: 85, Personel: 8, Moderatör: 4, Admin: 2, Kurucu: 1 };
+            buildChartMessages(dailyMessages);
+            buildChartHours(hourlyActivity);
+            buildChartGrowth(growthDays);
+            buildChartRoles(roleDist);
+        }
+
+        // ══════════════════════════════════════
+        // ── LOGLAR ──
+        // ══════════════════════════════════════
+        let allLogsData = [];
+        let liveLogActive = false;
+
+        function loadLogs() {
+            socket.emit('founder get logs', { limit: 200 });
+        }
+
+        socket.on('founder logs', (logs) => {
+            allLogsData = logs || [];
+            renderLogs(allLogsData);
+        });
+
+        socket.on('founder log entry', (entry) => {
+            if (!liveLogActive) return;
+            allLogsData.unshift(entry);
+            if (allLogsData.length > 500) allLogsData.pop();
+            filterLogs();
+        });
+
+        function renderLogs(logs) {
+            const viewer = document.getElementById('logViewer');
+            const meta = document.getElementById('logMeta');
+            if (!viewer) return;
+            if (!logs.length) {
+                viewer.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:40px;">Log bulunamadı.</div>';
+                return;
+            }
+            viewer.innerHTML = logs.map(l => {
+                const time = new Date(l.timestamp || Date.now()).toLocaleTimeString('tr-TR');
+                const level = (l.level || 'INFO').toUpperCase();
+                const lvlClass = level === 'ERROR' ? 'll-error' : level === 'WARN' ? 'll-warn' : level === 'SYSTEM' ? 'll-system' : 'll-info';
+                return `<div class="log-line"><span class="log-time">${time}</span><span class="log-level ${lvlClass}">${level}</span><span class="log-msg">${escapeHtml(l.message || '')}</span></div>`;
+            }).join('');
+            if (meta) meta.innerText = `${logs.length} log satırı`;
+        }
+
+        function filterLogs() {
+            const q = document.getElementById('logSearch')?.value.toLowerCase() || '';
+            const level = document.getElementById('logLevelFilter')?.value.toUpperCase() || '';
+            let filtered = allLogsData;
+            if (q) filtered = filtered.filter(l => (l.message || '').toLowerCase().includes(q));
+            if (level) filtered = filtered.filter(l => (l.level || 'INFO').toUpperCase() === level);
+            renderLogs(filtered);
+        }
+
+        function clearLogView() { allLogsData = []; renderLogs([]); }
+
+        function toggleLiveLog() {
+            liveLogActive = !liveLogActive;
+            socket.emit('founder toggle live log', { active: liveLogActive });
+            const btn = document.getElementById('liveLogBtn');
+            if (btn) {
+                btn.innerHTML = liveLogActive
+                    ? '<i class="fas fa-circle" style="color:var(--success);font-size:8px;margin-right:4px;"></i> Canlı (Açık)'
+                    : '<i class="fas fa-circle" style="color:var(--danger);font-size:8px;margin-right:4px;"></i> Canlı';
+                btn.classList.toggle('btn-primary', liveLogActive);
+            }
+            if (liveLogActive) loadLogs();
+        }
+
+        // ══════════════════════════════════════
+        // ── ODALAR ──
+        // ══════════════════════════════════════
+        let allRoomsData = [];
+
+        function loadRooms() {
+            socket.emit('founder get rooms');
+        }
+
+        socket.on('founder rooms', (rooms) => {
+            allRoomsData = rooms || [];
+            renderRooms(allRoomsData);
+        });
+
+        function renderRooms(rooms) {
+            const list = document.getElementById('roomList');
+            if (!list) return;
+            if (!rooms.length) {
+                list.innerHTML = '<div style="color:var(--text-muted);font-size:13px;padding:20px;">Aktif oda yok.</div>';
+                return;
+            }
+            list.innerHTML = rooms.map(r => {
+                const users = r.users || [];
+                const lastMsg = r.lastMessage ? new Date(r.lastMessage).toLocaleTimeString('tr-TR') : '—';
+                const chipsHtml = users.slice(0, 5).map(u => `<span class="room-user-chip">${escapeHtml(u)}</span>`).join('') + (users.length > 5 ? `<span class="room-user-chip">+${users.length - 5}</span>` : '');
+                return `<div class="room-card">
+                    <div class="room-card-head">
+                        <div>
+                            <div class="room-name"><i class="fas fa-hashtag" style="color:var(--primary);margin-right:6px;font-size:12px;"></i>${escapeHtml(r.name)}</div>
+                            <div class="room-meta">${users.length} kişi · Son mesaj: ${lastMsg}</div>
+                        </div>
+                        <button class="btn btn-danger" style="padding:4px 10px;font-size:11px;" onclick="closeRoom('${escapeHtml(r.name)}')"><i class="fas fa-times"></i></button>
+                    </div>
+                    <div class="room-users">${chipsHtml || '<span style="color:var(--text-muted);font-size:12px;">Boş</span>'}</div>
+                    <button class="btn" style="font-size:11px;width:100%;" onclick="loadRoomHistory('${escapeHtml(r.name)}')"><i class="fas fa-history"></i> Mesaj Geçmişi</button>
+                </div>`;
+            }).join('');
+        }
+
+        function filterRooms() {
+            const q = document.getElementById('roomSearch')?.value.toLowerCase() || '';
+            renderRooms(q ? allRoomsData.filter(r => r.name?.toLowerCase().includes(q)) : allRoomsData);
+        }
+
+        function closeRoom(name) {
+            if (!confirm(`"${name}" odasını kapatmak istediğinizden emin misiniz?`)) return;
+            socket.emit('founder close room', { room: name });
+            addActivity(`Oda kapatıldı: ${name}`, 'cmd');
+            setTimeout(loadRooms, 500);
+        }
+
+        function closeAllRooms() {
+            if (!confirm('TÜM odaları kapatmak istediğinizden emin misiniz?')) return;
+            execCmd('close all rooms');
+            setTimeout(loadRooms, 1000);
+        }
+
+        function loadRoomHistory(name) {
+            const roomName = name || document.getElementById('roomHistoryInput')?.value.trim();
+            if (!roomName) return;
+            if (document.getElementById('roomHistoryInput')) document.getElementById('roomHistoryInput').value = roomName;
+            socket.emit('founder get room history', { room: roomName, limit: 50 });
+        }
+
+        socket.on('founder room history', (data) => {
+            const container = document.getElementById('roomHistory');
+            if (!container) return;
+            const msgs = data.messages || [];
+            if (!msgs.length) { container.innerHTML = '<div style="color:var(--text-muted);font-size:13px;">Bu odada mesaj yok.</div>'; return; }
+            container.innerHTML = `<div style="font-size:12px;color:var(--text-muted);margin-bottom:10px;"><strong>${escapeHtml(data.room)}</strong> — ${msgs.length} mesaj</div>` +
+                msgs.map(m => {
+                    const t = new Date(m.timestamp || Date.now()).toLocaleTimeString('tr-TR');
+                    return `<div style="padding:6px 0;border-bottom:1px solid var(--border);font-size:13px;"><span style="color:var(--primary);font-weight:600;">${escapeHtml(m.username)}</span> <span style="color:var(--text-muted);font-size:11px;">${t}</span><br><span style="color:var(--text);">${escapeHtml(m.text)}</span></div>`;
+                }).join('');
+        });
+
+        // ══════════════════════════════════════
+        // ── AYARLAR ──
+        // ══════════════════════════════════════
+        function loadSettings() {
+            socket.emit('founder get settings');
+        }
+
+        socket.on('founder settings', (settings) => {
+            if (!settings) return;
+            const set = (id, val) => { const el = document.getElementById(id); if (el) el[el.type === 'checkbox' ? 'checked' : 'value'] = val; };
+            set('settingMaintenance', settings.maintenance ?? false);
+            set('settingRegister', settings.registerOpen ?? true);
+            set('settingMaxUsers', settings.maxUsers ?? 100);
+            set('settingRateLimit', settings.rateLimit ?? 5);
+            set('settingProfanity', settings.profanityFilter ?? false);
+            set('settingFileUpload', settings.fileUpload ?? true);
+            set('settingMaxMsgLen', settings.maxMsgLen ?? 1000);
+            set('settingReadReceipts', settings.readReceipts ?? true);
+            set('settingMotd', settings.motd ?? '');
+        });
+
+        function saveSetting(key, value) {
+            socket.emit('founder save setting', { key, value });
+            addActivity(`Ayar değiştirildi: ${key} = ${value}`, 'cmd');
+        }
+
+        function saveMotd() {
+            const motd = document.getElementById('settingMotd')?.value.trim() || '';
+            socket.emit('founder save setting', { key: 'motd', value: motd });
+            addActivity('MOTD güncellendi', 'cmd');
+        }
+
+        function clearMotd() {
+            if (document.getElementById('settingMotd')) document.getElementById('settingMotd').value = '';
+            socket.emit('founder save setting', { key: 'motd', value: '' });
+        }
+
+        // ══════════════════════════════════════
+        // ── GÜVENLİK ──
+        // ══════════════════════════════════════
+        function loadBannedIPs() { socket.emit('founder get banned ips'); }
+        function loadThreats() { socket.emit('founder get threats'); }
+        function loadSecurityLog() { socket.emit('founder get security log'); }
+
+        socket.on('founder banned ips', (ips) => {
+            const list = document.getElementById('ipList');
+            if (!list) return;
+            if (!ips.length) { list.innerHTML = '<div style="color:var(--text-muted);font-size:13px;padding:20px;text-align:center;">Banlı IP yok.</div>'; return; }
+            list.innerHTML = ips.map(ip => `
+                <div class="ip-item">
+                    <div>
+                        <div class="ip-addr"><i class="fas fa-network-wired" style="color:var(--danger);margin-right:8px;font-size:12px;"></i>${escapeHtml(ip.address)}</div>
+                        <div class="ip-meta">Sebep: ${escapeHtml(ip.reason || '—')} · ${ip.date ? new Date(ip.date).toLocaleDateString('tr-TR') : '—'}</div>
+                    </div>
+                    <button class="btn" style="font-size:11px;" onclick="unbanIP('${escapeHtml(ip.address)}')"><i class="fas fa-unlock"></i> Kaldır</button>
+                </div>`).join('');
+        });
+
+        socket.on('founder threats', (threats) => {
+            const list = document.getElementById('threatList');
+            if (!list) return;
+            if (!threats.length) { list.innerHTML = '<div style="color:var(--text-muted);font-size:13px;padding:20px;text-align:center;">Şüpheli aktivite yok.</div>'; return; }
+            list.innerHTML = threats.map(t => `
+                <div class="threat-item">
+                    <i class="fas fa-exclamation-triangle threat-icon"></i>
+                    <div>
+                        <div class="threat-text">${escapeHtml(t.message)}</div>
+                        <div class="threat-time">${t.time ? new Date(t.time).toLocaleString('tr-TR') : '—'} · ${escapeHtml(t.user || t.ip || '')}</div>
+                    </div>
+                </div>`).join('');
+        });
+
+        socket.on('founder security log', (events) => {
+            const tbody = document.getElementById('securityLogBody');
+            if (!tbody) return;
+            if (!events.length) { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:30px;">Güvenlik olayı yok.</td></tr>'; return; }
+            tbody.innerHTML = events.map(e => {
+                const t = e.time ? new Date(e.time).toLocaleString('tr-TR') : '—';
+                const typeColors = { ban: 'var(--danger)', kick: 'var(--warn)', login: 'var(--success)', failed: 'var(--danger)' };
+                const color = typeColors[e.type] || 'var(--text-muted)';
+                return `<tr>
+                    <td style="font-size:12px;color:var(--text-muted);">${t}</td>
+                    <td><span style="color:${color};font-weight:600;font-size:12px;text-transform:uppercase;">${escapeHtml(e.type || '—')}</span></td>
+                    <td style="font-family:'JetBrains Mono',monospace;font-size:12px;">${escapeHtml(e.actor || e.ip || '—')}</td>
+                    <td style="font-size:12px;color:var(--text-muted);">${escapeHtml(e.detail || '—')}</td>
+                    <td><span class="role-badge ${e.resolved ? 'rb-user' : 'rb-banned'}" style="font-size:10px;">${e.resolved ? 'Çözüldü' : 'Açık'}</span></td>
+                </tr>`;
+            }).join('');
+        });
+
+        function banIP() {
+            const ip = document.getElementById('ipBanInput')?.value.trim();
+            const reason = document.getElementById('ipBanReason')?.value.trim() || 'Manuel ban';
+            if (!ip) return;
+            socket.emit('founder ban ip', { ip, reason });
+            addActivity(`IP banlı: ${ip}`, 'cmd');
+            document.getElementById('ipBanInput').value = '';
+            document.getElementById('ipBanReason').value = '';
+            setTimeout(loadBannedIPs, 500);
+        }
+
+        function unbanIP(ip) {
+            socket.emit('founder unban ip', { ip });
+            addActivity(`IP banı kaldırıldı: ${ip}`, 'cmd');
+            setTimeout(loadBannedIPs, 500);
+        }
+
+        function clearThreats() {
+            socket.emit('founder clear threats');
+            document.getElementById('threatList').innerHTML = '<div style="color:var(--text-muted);font-size:13px;padding:20px;text-align:center;">Temizlendi.</div>';
+        }
+
+        // ── Arda Panel Variables ──
+        let myFiles = [], myTodos = [], myLinks = [], myVaultEntries = [], myDiary = {}, mySnippets = [];
+        let vaultUnlocked = false;
+
+        socket.on('user stats', (stats) => {
+            if (stats.profile?.privateNotes)
+                document.getElementById('privateNotes').value = stats.profile.privateNotes;
+            if (stats.profile?.privateFiles) { myFiles = stats.profile.privateFiles; renderFiles(); }
+            if (stats.profile?.privateTodos) { myTodos = stats.profile.privateTodos; renderTodos(); }
+            if (stats.profile?.privateLinks) { myLinks = stats.profile.privateLinks; renderLinks(); }
+            if (stats.profile?.privateDiary) { myDiary = stats.profile.privateDiary; renderDiaryEntries(); }
+            if (stats.profile?.privateSnippets) { mySnippets = stats.profile.privateSnippets; renderSnippets(); }
+            if (stats.profile?.privateVault) { myVaultEntries = stats.profile.privateVault; }
+            const loginTime = stats.profile?.lastLogin;
+            if (loginTime) document.getElementById('stat-lastlogin').innerText = new Date(loginTime).toLocaleString('tr-TR');
+            document.getElementById('stat-username').innerText = currentUsername || '—';
+            loadDiaryEntry();
+            updateStats();
+            socket.emit('update profile', { lastLogin: new Date().toISOString() });
+        });
+
+        socket.on('arda secret message', (msg) => { appendSecretMessage(msg); });
+
+        // Not Defteri
+        function saveNotes() {
+            socket.emit('update profile', { privateNotes: document.getElementById('privateNotes').value });
+            const el = document.getElementById('saveStatus');
+            el.classList.add('show');
+            setTimeout(() => el.classList.remove('show'), 2000);
+            updateStats();
+        }
+
+        // Dosyalar
+        async function uploadPrivateFile() {
+            const input = document.getElementById('privateFileInput');
+            if (!input.files?.[0]) return;
+            const file = input.files[0];
+            const formData = new FormData();
+            formData.append('file', file);
+            document.getElementById('uploadStatus').innerText = 'Yükleniyor...';
+            try {
+                const res = await fetch('/upload', { method: 'POST', body: formData });
+                const data = await res.json();
+                if (data.url) {
+                    myFiles.push({ name: data.originalName, url: data.url, size: data.size, date: new Date().toISOString() });
+                    socket.emit('update profile', { privateFiles: myFiles });
+                    renderFiles();
+                    document.getElementById('uploadStatus').innerText = '';
+                    updateStats();
+                }
+            } catch (e) { document.getElementById('uploadStatus').innerText = 'Hata!'; }
+            input.value = '';
+        }
+
+        function deleteFile(index) {
+            if (!confirm('Bu dosyayı silmek istiyor musun?')) return;
+            myFiles.splice(index, 1);
+            socket.emit('update profile', { privateFiles: myFiles });
+            renderFiles(); updateStats();
+        }
+
+        function renderFiles() {
+            const list = document.getElementById('privateFilesList');
+            if (!list) return;
+            if (myFiles.length === 0) {
+                list.innerHTML = '<div class="empty-msg"><i class="fas fa-inbox" style="font-size:20px; margin-bottom:6px; display:block;"></i>Dosya yok</div>';
+                return;
+            }
+            list.innerHTML = myFiles.map((f, i) => `
+                <div class="file-item">
+                    <div class="file-info" style="display:flex; align-items:center; gap:8px; overflow:hidden; flex:1;">
+                        <i class="fas fa-file" style="color:#666;"></i>
+                        <div>
+                            <div class="file-name" title="${f.name}">${f.name}</div>
+                            <div class="file-size">${(f.size / 1024).toFixed(1)} KB</div>
+                        </div>
+                    </div>
+                    <div class="file-actions" style="display:flex; gap:8px;">
+                        <a href="${f.url}" download="${f.name}" target="_blank"><i class="fas fa-download"></i></a>
+                        <i class="fas fa-trash" onclick="deleteFile(${i})"></i>
+                    </div>
+                </div>`).join('');
+        }
+
+        // Yapılacaklar
+        function addTodo() {
+            const input = document.getElementById('todoInput');
+            const text = input.value.trim();
+            if (!text) return;
+            myTodos.push({ text, done: false });
+            saveTodos(); input.value = '';
+        }
+
+        function toggleTodo(index) { myTodos[index].done = !myTodos[index].done; saveTodos(); }
+        function deleteTodo(index) { myTodos.splice(index, 1); saveTodos(); }
+
+        function saveTodos() {
+            socket.emit('update profile', { privateTodos: myTodos });
+            renderTodos(); updateStats();
+        }
+
+        function renderTodos() {
+            const list = document.getElementById('todoList');
+            if (!list) return;
+            if (myTodos.length === 0) {
+                list.innerHTML = '<div class="empty-msg"><i class="fas fa-clipboard-list" style="font-size:20px; margin-bottom:6px; display:block;"></i>Görev yok</div>';
+                document.getElementById('todoCount').innerText = '';
+                return;
+            }
+            list.innerHTML = myTodos.map((t, i) => `
+                <div class="todo-item ${t.done ? 'done' : ''}">
+                    <input type="checkbox" class="todo-cb" ${t.done ? 'checked' : ''} onchange="toggleTodo(${i})">
+                    <span class="todo-text">${escapeHtml(t.text)}</span>
+                    <i class="fas fa-trash todo-del" onclick="deleteTodo(${i})"></i>
+                </div>`).join('');
+            const done = myTodos.filter(t => t.done).length;
+            document.getElementById('todoCount').innerText = `${done} / ${myTodos.length} tamamlandı`;
+        }
+
+        // Şifre Kasası
+        const VAULT_PIN_KEY = 'arda_vault_pin';
+
+        function unlockVault() {
+            const pin = document.getElementById('vaultPinInput').value;
+            if (!pin) return;
+            const storedPin = localStorage.getItem(VAULT_PIN_KEY);
+            if (!storedPin) { localStorage.setItem(VAULT_PIN_KEY, btoa(pin)); showVaultContent(); }
+            else if (btoa(pin) === storedPin) { showVaultContent(); }
+            else {
+                const err = document.getElementById('vaultPinError');
+                err.style.display = 'block';
+                setTimeout(() => err.style.display = 'none', 2000);
+            }
+        }
+
+        function showVaultContent() {
+            document.getElementById('vaultLockScreen').style.display = 'none';
+            document.getElementById('vaultContent').classList.add('unlocked');
+            vaultUnlocked = true; renderVault();
+        }
+
+        function lockVault() {
+            document.getElementById('vaultLockScreen').style.display = 'flex';
+            document.getElementById('vaultContent').classList.remove('unlocked');
+            document.getElementById('vaultPinInput').value = '';
+            vaultUnlocked = false;
+        }
+
+        function addVaultEntry() {
+            const site = document.getElementById('vaultSite').value.trim();
+            const user = document.getElementById('vaultUser').value.trim();
+            const pass = document.getElementById('vaultPass').value;
+            if (!site || !pass) return;
+            myVaultEntries.push({ site, user, pass: btoa(unescape(encodeURIComponent(pass))) });
+            saveVault();
+            document.getElementById('vaultSite').value = '';
+            document.getElementById('vaultUser').value = '';
+            document.getElementById('vaultPass').value = '';
+        }
+
+        function deleteVaultEntry(index) {
+            if (!confirm('Bu şifreyi silmek istiyor musun?')) return;
+            myVaultEntries.splice(index, 1); saveVault();
+        }
+
+        function togglePassVisibility(index) {
+            const passEl = document.getElementById('vpass-' + index);
+            const eyeEl = document.getElementById('veye-' + index);
+            passEl.classList.toggle('revealed');
+            if (passEl.classList.contains('revealed')) {
+                passEl.innerText = decodeURIComponent(escape(atob(myVaultEntries[index].pass)));
+                eyeEl.className = 'fas fa-eye-slash';
+            } else {
+                passEl.innerText = '••••••••';
+                eyeEl.className = 'fas fa-eye';
+            }
+        }
+
+        function saveVault() { socket.emit('update profile', { privateVault: myVaultEntries }); renderVault(); }
+
+        function renderVault() {
+            if (!vaultUnlocked) return;
+            const list = document.getElementById('vaultList');
+            if (myVaultEntries.length === 0) {
+                list.innerHTML = '<div class="empty-msg"><i class="fas fa-shield-alt" style="font-size:20px; margin-bottom:6px; display:block;"></i>Kayıtlı şifre yok</div>';
+                return;
+            }
+            list.innerHTML = myVaultEntries.map((e, i) => `
+                <div class="vault-entry">
+                    <div class="vault-entry-top">
+                        <span class="vault-site"><i class="fas fa-globe" style="margin-right:6px; color:#b8860b;"></i>${escapeHtml(e.site)}</span>
+                        <div style="display:flex; gap:8px;">
+                            <i class="fas fa-eye" id="veye-${i}" onclick="togglePassVisibility(${i})" style="color:#555; cursor:pointer; font-size:12px;"></i>
+                            <i class="fas fa-trash" onclick="deleteVaultEntry(${i})" style="color:#555; cursor:pointer; font-size:12px;"></i>
+                        </div>
+                    </div>
+                    <div class="vault-entry-bottom">
+                        <span class="vault-user"><i class="fas fa-user" style="margin-right:4px;"></i>${escapeHtml(e.user || '—')}</span>
+                        <span style="color:#333;">|</span>
+                        <span class="vault-pass" id="vpass-${i}">••••••••</span>
+                    </div>
+                </div>`).join('');
+        }
+
+        // Hızlı Linkler
+        function addLink() {
+            const name = document.getElementById('linkName').value.trim();
+            const url = document.getElementById('linkUrl').value.trim();
+            if (!url) return;
+            myLinks.push({ name: name || url, url });
+            saveLinks();
+            document.getElementById('linkName').value = '';
+            document.getElementById('linkUrl').value = '';
+        }
+
+        function deleteLink(index) { myLinks.splice(index, 1); saveLinks(); }
+        function saveLinks() { socket.emit('update profile', { privateLinks: myLinks }); renderLinks(); updateStats(); }
+
+        function renderLinks() {
+            const list = document.getElementById('linkList');
+            if (!list) return;
+            if (myLinks.length === 0) {
+                list.innerHTML = '<div class="empty-msg"><i class="fas fa-bookmark" style="font-size:20px; margin-bottom:6px; display:block;"></i>Link yok</div>';
+                return;
+            }
+            list.innerHTML = myLinks.map((l, i) => `
+                <div class="link-item">
+                    <div class="link-info">
+                        <i class="fas fa-link" style="color:#666;"></i>
+                        <div style="overflow:hidden;">
+                            <div class="link-name">${escapeHtml(l.name)}</div>
+                            <div class="link-url">${escapeHtml(l.url)}</div>
+                        </div>
+                    </div>
+                    <div class="link-actions">
+                        <i class="fas fa-external-link-alt" onclick="window.open(${JSON.stringify(l.url)}, '_blank')" title="Aç"></i>
+                        <i class="fas fa-trash" onclick="deleteLink(${i})" title="Sil"></i>
+                    </div>
+                </div>`).join('');
+        }
+
+        // Kişisel Günlük
+        function loadDiaryEntry() {
+            const dateEl = document.getElementById('diaryDate');
+            if (!dateEl) return;
+            document.getElementById('diaryText').value = myDiary[dateEl.value] || '';
+        }
+
+        function saveDiaryEntry() {
+            const dateEl = document.getElementById('diaryDate');
+            if (!dateEl) return;
+            const date = dateEl.value;
+            const text = document.getElementById('diaryText').value;
+            if (text.trim()) { myDiary[date] = text; } else { delete myDiary[date]; }
+            socket.emit('update profile', { privateDiary: myDiary });
+            const el = document.getElementById('diarySaveStatus');
+            el.classList.add('show');
+            setTimeout(() => el.classList.remove('show'), 2000);
+            renderDiaryEntries();
+        }
+
+        function renderDiaryEntries() {
+            const list = document.getElementById('diaryEntriesList');
+            if (!list) return;
+            const entries = Object.entries(myDiary).sort((a, b) => b[0].localeCompare(a[0]));
+            document.getElementById('diaryEntryCount').innerText = entries.length ? `${entries.length} kayıt` : '';
+            if (entries.length === 0) { list.innerHTML = ''; return; }
+            list.innerHTML = '<div style="font-size:10px; color:#555; margin-bottom:6px; text-transform:uppercase; letter-spacing:1px;">Önceki Kayıtlar</div>' +
+                entries.map(([date, text]) => `
+                    <div class="diary-entry-row" onclick="loadEntry('${date}')">
+                        <span class="diary-entry-date">${date}</span>
+                        <span class="diary-entry-preview">${escapeHtml(text.substring(0, 50))}...</span>
+                    </div>`).join('');
+        }
+
+        function loadEntry(date) {
+            document.getElementById('diaryDate').value = date;
+            document.getElementById('diaryText').value = myDiary[date] || '';
+        }
+
+        // Kronometre & Zamanlayıcı
+        let currentTimerTab = 'pomodoro';
+
+        function switchTimerTab(tab) {
+            currentTimerTab = tab;
+            ['pomodoro', 'stopwatch', 'countdown'].forEach(t => {
+                document.getElementById(t + '-panel').style.display = t === tab ? 'block' : 'none';
+                document.getElementById('tab-' + t).classList.toggle('active', t === tab);
+            });
+        }
+
+        let pomodoroRunning = false, pomodoroInterval = null;
+        let pomodoroTotalSeconds = 25 * 60, pomodoroRemaining = 25 * 60;
+        let pomodoroIsWork = true, pomodoroCycle = 1;
+
+        function pomodoroToggle() {
+            if (pomodoroRunning) {
+                clearInterval(pomodoroInterval);
+                pomodoroRunning = false;
+                document.getElementById('pomodoroPlayIcon').className = 'fas fa-play';
+                document.getElementById('pomodoroPlayText').innerText = 'Devam';
+            } else {
+                pomodoroRunning = true;
+                document.getElementById('pomodoroPlayIcon').className = 'fas fa-pause';
+                document.getElementById('pomodoroPlayText').innerText = 'Duraklat';
+                pomodoroInterval = setInterval(() => {
+                    pomodoroRemaining--;
+                    if (pomodoroRemaining < 0) {
+                        pomodoroIsWork = !pomodoroIsWork;
+                        if (pomodoroIsWork) pomodoroCycle++;
+                        pomodoroTotalSeconds = pomodoroIsWork ? 25 * 60 : 5 * 60;
+                        pomodoroRemaining = pomodoroTotalSeconds;
+                        document.getElementById('pomodoroLabel').innerText = pomodoroIsWork ? 'ÇALIŞMA SÜRESİ' : 'MOLA SÜRESİ';
+                        document.getElementById('pomodoroCycle').innerText = 'Döngü: ' + pomodoroCycle;
+                    }
+                    const m = Math.floor(pomodoroRemaining / 60), s = pomodoroRemaining % 60;
+                    document.getElementById('pomodoroTime').innerText = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+                    document.getElementById('pomodoroBar').style.width = ((pomodoroRemaining / pomodoroTotalSeconds) * 100) + '%';
+                }, 1000);
+            }
+        }
+
+        function pomodoroReset() {
+            clearInterval(pomodoroInterval);
+            pomodoroRunning = false; pomodoroIsWork = true; pomodoroCycle = 1;
+            pomodoroTotalSeconds = 25 * 60; pomodoroRemaining = 25 * 60;
+            document.getElementById('pomodoroTime').innerText = '25:00';
+            document.getElementById('pomodoroLabel').innerText = 'ÇALIŞMA SÜRESİ';
+            document.getElementById('pomodoroBar').style.width = '100%';
+            document.getElementById('pomodoroCycle').innerText = 'Döngü: 1';
+            document.getElementById('pomodoroPlayIcon').className = 'fas fa-play';
+            document.getElementById('pomodoroPlayText').innerText = 'Başla';
+        }
+
+        let swRunning = false, swInterval = null, swMs = 0;
+
+        function stopwatchToggle() {
+            if (swRunning) {
+                clearInterval(swInterval);
+                swRunning = false;
+                document.getElementById('swPlayIcon').className = 'fas fa-play';
+                document.getElementById('swPlayText').innerText = 'Devam';
+            } else {
+                swRunning = true;
+                document.getElementById('swPlayIcon').className = 'fas fa-pause';
+                document.getElementById('swPlayText').innerText = 'Duraklat';
+                swInterval = setInterval(() => {
+                    swMs += 10;
+                    const h = Math.floor(swMs / 3600000);
+                    const m = Math.floor((swMs % 3600000) / 60000);
+                    const s = Math.floor((swMs % 60000) / 1000);
+                    document.getElementById('stopwatchTime').innerText =
+                        String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+                }, 10);
+            }
+        }
+
+        function stopwatchReset() {
+            clearInterval(swInterval);
+            swRunning = false; swMs = 0;
+            document.getElementById('stopwatchTime').innerText = '00:00:00';
+            document.getElementById('swPlayIcon').className = 'fas fa-play';
+            document.getElementById('swPlayText').innerText = 'Başla';
+        }
+
+        let cdRunning = false, cdInterval = null, cdRemaining = 0;
+
+        function countdownToggle() {
+            if (cdRunning) {
+                clearInterval(cdInterval);
+                cdRunning = false;
+                document.getElementById('cdPlayIcon').className = 'fas fa-play';
+                document.getElementById('cdPlayText').innerText = 'Devam';
+                return;
+            }
+            if (cdRemaining === 0) {
+                const h = parseInt(document.getElementById('cdHours').value) || 0;
+                const m = parseInt(document.getElementById('cdMinutes').value) || 0;
+                const s = parseInt(document.getElementById('cdSeconds').value) || 0;
+                cdRemaining = h * 3600 + m * 60 + s;
+            }
+            if (cdRemaining <= 0) return;
+            cdRunning = true;
+            document.getElementById('cdPlayIcon').className = 'fas fa-pause';
+            document.getElementById('cdPlayText').innerText = 'Duraklat';
+            cdInterval = setInterval(() => {
+                cdRemaining--;
+                const h = Math.floor(cdRemaining / 3600);
+                const m = Math.floor((cdRemaining % 3600) / 60);
+                const s = cdRemaining % 60;
+                document.getElementById('countdownTime').innerText =
+                    String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+                if (cdRemaining <= 0) {
+                    clearInterval(cdInterval);
+                    cdRunning = false;
+                    document.getElementById('countdownLabel').innerText = 'SÜRE BİTTİ!';
+                    document.getElementById('cdPlayIcon').className = 'fas fa-play';
+                    document.getElementById('cdPlayText').innerText = 'Başla';
+                }
+            }, 1000);
+        }
+
+        function countdownReset() {
+            clearInterval(cdInterval);
+            cdRunning = false; cdRemaining = 0;
+            document.getElementById('countdownTime').innerText = '00:00:00';
+            document.getElementById('countdownLabel').innerText = 'GERİ SAYIM';
+            document.getElementById('cdPlayIcon').className = 'fas fa-play';
+            document.getElementById('cdPlayText').innerText = 'Başla';
+        }
+
+        // Müzik Widget
+        function loadMusic() {
+            const url = document.getElementById('musicUrl').value.trim();
+            if (!url) return;
+            const videoId = extractYouTubeId(url);
+            const player = document.getElementById('musicPlayer');
+            if (videoId) {
+                player.innerHTML = `<iframe class="music-embed" height="220" src="https://www.youtube.com/embed/${videoId}?autoplay=1" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+            } else {
+                player.innerHTML = '<div class="music-placeholder"><i class="fas fa-exclamation-circle" style="color:#ff3333;"></i>Geçersiz YouTube URL</div>';
+            }
+        }
+
+        function extractYouTubeId(url) {
+            const patterns = [/youtube\.com\/watch\?v=([^&\s]+)/, /youtu\.be\/([^?\s]+)/, /youtube\.com\/embed\/([^?\s]+)/];
+            for (const p of patterns) { const m = url.match(p); if (m) return m[1]; }
+            return null;
+        }
+
+        // Hava Durumu
+        async function getWeather() {
+            const city = document.getElementById('weatherCity').value.trim();
+            if (!city) return;
+            const display = document.getElementById('weatherDisplay');
+            display.innerHTML = '<div class="weather-loading"><i class="fas fa-spinner fa-spin" style="font-size:24px; display:block; margin-bottom:8px;"></i>Yükleniyor...</div>';
+            try {
+                const res = await fetch('https://wttr.in/' + encodeURIComponent(city) + '?format=j1');
+                const data = await res.json();
+                const cur = data.current_condition[0];
+                const area = data.nearest_area[0];
+                const cityName = area.areaName[0].value + ', ' + area.country[0].value;
+                const desc = (cur.lang_tr && cur.lang_tr[0]) ? cur.lang_tr[0].value : cur.weatherDesc[0].value;
+                display.innerHTML = `
+                    <div class="weather-main">
+                        <div class="weather-icon">${getWeatherIcon(parseInt(cur.weatherCode))}</div>
+                        <div class="weather-city">${escapeHtml(cityName)}</div>
+                        <div class="weather-temp">${cur.temp_C}°C</div>
+                        <div class="weather-desc">${escapeHtml(desc)}</div>
+                    </div>
+                    <div class="weather-details">
+                        <div class="weather-detail"><div class="weather-detail-val">${cur.FeelsLikeC}°C</div><div class="weather-detail-lbl">Hissedilen</div></div>
+                        <div class="weather-detail"><div class="weather-detail-val">${cur.humidity}%</div><div class="weather-detail-lbl">Nem</div></div>
+                        <div class="weather-detail"><div class="weather-detail-val">${cur.windspeedKmph} km/h</div><div class="weather-detail-lbl">Rüzgar</div></div>
+                    </div>`;
+            } catch (e) {
+                display.innerHTML = '<div class="weather-loading"><i class="fas fa-exclamation-triangle" style="color:#ff3333; font-size:24px; display:block; margin-bottom:8px;"></i>Hata! Şehri kontrol et.</div>';
+            }
+        }
+
+        function getWeatherIcon(code) {
+            if (code === 113) return '☀️'; if (code <= 116) return '⛅'; if (code <= 122) return '☁️';
+            if (code <= 143) return '🌫️'; if (code <= 176) return '🌦️'; if (code <= 185) return '🌧️';
+            if (code <= 200) return '⛈️'; if (code <= 230) return '❄️'; if (code <= 248) return '🌫️';
+            if (code <= 321) return '🌦️'; if (code <= 377) return '❄️'; if (code <= 389) return '⛈️';
+            if (code <= 395) return '🌨️'; return '🌡️';
+        }
+
+        // İstatistikler
+        function updateStats() {
+            const notesEl = document.getElementById('privateNotes');
+            if (!notesEl) return;
+            const notes = notesEl.value;
+            document.getElementById('stat-notes').innerText = notes ? notes.split('\n').filter(l => l.trim()).length : 0;
+            document.getElementById('stat-files').innerText = myFiles.length;
+            document.getElementById('stat-todos').innerText = myTodos.length;
+            document.getElementById('stat-done').innerText = myTodos.filter(t => t.done).length;
+            document.getElementById('stat-links').innerText = myLinks.length;
+            document.getElementById('stat-snippets').innerText = mySnippets.length;
+        }
+
+        // Kod Snippet'leri
+        function toggleSnippetForm() {
+            const form = document.getElementById('snippetAddForm');
+            form.classList.toggle('show');
+            if (form.classList.contains('show')) document.getElementById('snippetTitle').focus();
+        }
+
+        function saveSnippet() {
+            const title = document.getElementById('snippetTitle').value.trim();
+            const lang = document.getElementById('snippetLang').value;
+            const code = document.getElementById('snippetCode').value;
+            if (!title || !code.trim()) return;
+            mySnippets.unshift({ title, lang, code, date: new Date().toISOString() });
+            socket.emit('update profile', { privateSnippets: mySnippets });
+            renderSnippets(); updateStats();
+            document.getElementById('snippetTitle').value = '';
+            document.getElementById('snippetCode').value = '';
+            toggleSnippetForm();
+        }
+
+        function deleteSnippet(index) {
+            mySnippets.splice(index, 1);
+            socket.emit('update profile', { privateSnippets: mySnippets });
+            renderSnippets(); updateStats();
+        }
+
+        function copySnippet(index) {
+            navigator.clipboard.writeText(mySnippets[index].code).then(() => {
+                const btn = document.querySelector('[data-copy="' + index + '"]');
+                if (btn) {
+                    btn.className = 'fas fa-check';
+                    btn.style.color = '#ffd700';
+                    setTimeout(() => { btn.className = 'fas fa-copy'; btn.style.color = ''; }, 1500);
+                }
+            });
+        }
+
+        function renderSnippets() {
+            const list = document.getElementById('snippetList');
+            if (!list) return;
+            document.getElementById('snippetCount').innerText = mySnippets.length ? mySnippets.length + ' snippet' : '';
+            if (mySnippets.length === 0) {
+                list.innerHTML = '<div class="empty-msg"><i class="fas fa-code" style="font-size:20px; margin-bottom:6px; display:block;"></i>Snippet yok</div>';
+                return;
+            }
+            list.innerHTML = mySnippets.map((s, i) => `
+                <div class="snippet-item">
+                    <div class="snippet-header">
+                        <div style="display:flex; align-items:center; overflow:hidden;">
+                            <span class="snippet-title">${escapeHtml(s.title)}</span>
+                            <span class="snippet-lang">${s.lang}</span>
+                        </div>
+                        <div class="snippet-header-right">
+                            <i class="fas fa-copy" data-copy="${i}" onclick="copySnippet(${i})" title="Kopyala"></i>
+                            <i class="fas fa-trash" onclick="deleteSnippet(${i})" title="Sil"></i>
+                        </div>
+                    </div>
+                    <div class="snippet-code-block">${escapeHtml(s.code)}</div>
+                </div>`).join('');
+        }
+
+        // Gizli Mesajlaşma
+        function sendSecretMessage() {
+            const input = document.getElementById('secretInput');
+            const text = input.value.trim();
+            if (!text) return;
+            const msg = { user: currentUsername || 'arda', text, time: new Date().toISOString() };
+            socket.emit('arda secret message', msg);
+            appendSecretMessage(msg);
+            input.value = '';
+        }
+
+        function appendSecretMessage(msg) {
+            const container = document.getElementById('secretMessages');
+            if (!container) return;
+            if (container.querySelector('.fa-lock')) container.innerHTML = '';
+            const div = document.createElement('div');
+            div.className = 'secret-msg';
+            div.innerHTML = `
+                <div class="secret-msg-header">
+                    <span class="secret-msg-user"><i class="fas fa-user-secret" style="margin-right:4px;"></i>${escapeHtml(msg.user)}</span>
+                    <span class="secret-msg-time">${new Date(msg.time).toLocaleTimeString('tr-TR')}</span>
+                </div>
+                <div class="secret-msg-text">${escapeHtml(msg.text)}</div>`;
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // Auto-save
+        let noteTimer = null, diaryTimer = null;
+        function noteDebounce() { clearTimeout(noteTimer); noteTimer = setTimeout(saveNotes, 1500); }
+        function diaryDebounce() { clearTimeout(diaryTimer); diaryTimer = setTimeout(saveDiaryEntry, 1500); }
+
+        window.addEventListener('beforeunload', () => {
+            clearTimeout(noteTimer); clearTimeout(diaryTimer);
+            saveNotes(); saveDiaryEntry();
+        });
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        // ===== Founder Liquid Glass =====
+        const FOUNDER_GLASS_KEY = 'founder_glass_' + (currentUsername || 'default');
+
+        function toggleFounderTransparent(on) {
+            document.getElementById('founderTransparentLabel').textContent = on ? 'Açık' : 'Kapalı';
+            document.body.classList.toggle('transparent-mode', on);
+            document.body.style.background = on ? 'transparent' : '';
+            const row = document.getElementById('founderWallpaperRow');
+            if (row) row.style.display = on ? 'block' : 'none';
+            if (!on) { document.body.style.backgroundImage = ''; }
+            else { applyFounderWallpaper(); }
+            const saved = JSON.parse(localStorage.getItem(FOUNDER_GLASS_KEY) || '{}');
+            saved.enabled = on;
+            localStorage.setItem(FOUNDER_GLASS_KEY, JSON.stringify(saved));
+        }
+
+        function applyFounderWallpaper() {
+            const saved = JSON.parse(localStorage.getItem(FOUNDER_GLASS_KEY) || '{}');
+            const url = document.getElementById('founderWallpaperUrl')?.value || saved.url || '';
+            const fit = document.querySelector('input[name="founderWpFit"]:checked')?.value || saved.fit || 'cover';
+            const opacity = parseInt(document.getElementById('founderWpOpacity')?.value || saved.opacity || 90);
+            if (!url) { document.body.style.backgroundImage = ''; return; }
+            const fitMap = { cover: 'cover', contain: 'contain', repeat: 'auto' };
+            const repMap = { cover: 'no-repeat', contain: 'no-repeat', repeat: 'repeat' };
+            // Dark mode: darker overlay
+            document.body.style.backgroundImage = `linear-gradient(rgba(0,0,0,${1-(opacity/100)}),rgba(0,0,0,${1-(opacity/100)})), url('${url}')`;
+            document.body.style.backgroundSize = `auto, ${fitMap[fit]||'cover'}`;
+            document.body.style.backgroundPosition = 'center, center';
+            document.body.style.backgroundRepeat = `no-repeat, ${repMap[fit]||'no-repeat'}`;
+            document.body.style.backgroundAttachment = 'fixed, fixed';
+            const s = JSON.parse(localStorage.getItem(FOUNDER_GLASS_KEY) || '{}');
+            s.url = url; s.fit = fit; s.opacity = opacity;
+            localStorage.setItem(FOUNDER_GLASS_KEY, JSON.stringify(s));
+        }
+
+        function previewFounderWallpaper() { applyFounderWallpaper(); }
+
+        function loadFounderWallpaperFile(input) {
+            const file = input.files[0]; if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => { document.getElementById('founderWallpaperUrl').value = e.target.result; applyFounderWallpaper(); };
+            reader.readAsDataURL(file);
+        }
+
+        function removeFounderWallpaper() {
+            document.getElementById('founderWallpaperUrl').value = '';
+            document.body.style.backgroundImage = '';
+            const saved = JSON.parse(localStorage.getItem(FOUNDER_GLASS_KEY) || '{}');
+            delete saved.url;
+            localStorage.setItem(FOUNDER_GLASS_KEY, JSON.stringify(saved));
+        }
+
+        function loadFounderGlassSettings() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(FOUNDER_GLASS_KEY) || '{}');
+                if (saved.enabled) {
+                    document.body.classList.add('transparent-mode');
+                    const toggle = document.getElementById('founderTransparentToggle');
+                    if (toggle) toggle.checked = true;
+                    const label = document.getElementById('founderTransparentLabel');
+                    if (label) label.textContent = 'Açık';
+                    const row = document.getElementById('founderWallpaperRow');
+                    if (row) row.style.display = 'block';
+                }
+                if (saved.url) {
+                    const urlInput = document.getElementById('founderWallpaperUrl');
+                    if (urlInput) urlInput.value = saved.url;
+                    const opInput = document.getElementById('founderWpOpacity');
+                    if (opInput) opInput.value = saved.opacity || 90;
+                    const opVal = document.getElementById('founderWpOpacityVal');
+                    if (opVal) opVal.textContent = saved.opacity || 90;
+                    const radio = document.querySelector(`input[name="founderWpFit"][value="${saved.fit||'cover'}"]`);
+                    if (radio) radio.checked = true;
+                    applyFounderWallpaper();
+                }
+            } catch(e) {}
+        }
+        document.addEventListener('DOMContentLoaded', loadFounderGlassSettings);
+
+    </script>
+</body>
+</html>

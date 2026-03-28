@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fotoğraf Galerisi</title>
+    <link rel="icon" href="https://cdn-icons-png.flaticon.com/512/134/134914.png" type="image/png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            color: #111b21;
+        }
+        .header {
+            background-color: #00a884;
+            color: white;
+            padding: 15px 30px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 22px;
+        }
+        .header a {
+            color: white;
+            text-decoration: none;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .gallery-container {
+            padding: 30px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+        }
+        .gallery-item {
+            position: relative;
+            overflow: hidden;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .gallery-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.12);
+        }
+        .gallery-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .delete-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(220, 53, 69, 0.8);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        .gallery-item:hover .delete-btn {
+            opacity: 1;
+        }
+
+        /* Lightbox Styles */
+        .lightbox {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        .lightbox img {
+            max-width: 90%;
+            max-height: 80%;
+            object-fit: contain;
+        }
+        .lightbox-close, .lightbox-nav {
+            position: absolute;
+            color: white;
+            font-size: 40px;
+            cursor: pointer;
+            user-select: none;
+        }
+        .lightbox-close { top: 20px; right: 30px; }
+        .lightbox-nav { top: 50%; transform: translateY(-50%); padding: 15px; }
+        .lightbox-prev { left: 10px; }
+        .lightbox-next { right: 10px; }
+        .lightbox-download {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            background: rgba(0,0,0,0.5);
+            padding: 10px 20px;
+            border-radius: 5px;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>Fotoğraf Galerisi</h1>
+    <a id="backLink" href="#"><i class="fas fa-arrow-left"></i> Özel Sayfaya Dön</a>
+</div>
+
+<div id="galleryContainer" class="gallery-container">
+    <!-- Resimler buraya gelecek -->
+</div>
+
+<div id="lightbox" class="lightbox">
+    <span class="lightbox-close">&times;</span>
+    <span class="lightbox-nav lightbox-prev">&#10094;</span>
+    <span class="lightbox-nav lightbox-next">&#10095;</span>
+    <img id="lightboxImage" src="">
+    <a id="downloadLink" href="#" download class="lightbox-download"><i class="fas fa-download"></i> İndir</a>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+    const socket = io();
+    const urlParams = new URLSearchParams(window.location.search);
+    const currentUsername = urlParams.get('username');
+
+    if (!currentUsername) window.location.href = '/login';
+
+    document.getElementById('backLink').href = `/custom?username=${encodeURIComponent(currentUsername)}`;
+
+    let galleryImages = [];
+    let currentImageIndex = 0;
+
+    const galleryContainer = document.getElementById('galleryContainer');
+    const lightbox = document.getElementById('lightbox');
+    const lightboxImage = document.getElementById('lightboxImage');
+    const downloadLink = document.getElementById('downloadLink');
+
+    function renderGallery() {
+        galleryContainer.innerHTML = '';
+        if (galleryImages.length === 0) {
+            galleryContainer.innerHTML = '<p>Galeride hiç resim yok.</p>';
+            return;
+        }
+        galleryImages.forEach((url, index) => {
+            const item = document.createElement('div');
+            item.className = 'gallery-item';
+            item.innerHTML = `
+                <img src="${url}" alt="Galeri Resmi ${index + 1}">
+                <button class="delete-btn" title="Sil"><i class="fas fa-trash"></i></button>
+            `;
+            item.querySelector('img').onclick = () => openLightbox(index);
+            item.querySelector('.delete-btn').onclick = (e) => {
+                e.stopPropagation();
+                deleteImage(index);
+            };
+            galleryContainer.appendChild(item);
+        });
+    }
+
+    function deleteImage(index) {
+        if (confirm('Bu resmi silmek istediğinize emin misiniz?')) {
+            galleryImages.splice(index, 1);
+            socket.emit('update custom page data', { galleryImages: galleryImages });
+            renderGallery();
+        }
+    }
+
+    function openLightbox(index) {
+        currentImageIndex = index;
+        updateLightboxImage();
+        lightbox.style.display = 'flex';
+    }
+
+    function closeLightbox() {
+        lightbox.style.display = 'none';
+    }
+
+    function changeImage(step) {
+        currentImageIndex += step;
+        if (currentImageIndex >= galleryImages.length) currentImageIndex = 0;
+        if (currentImageIndex < 0) currentImageIndex = galleryImages.length - 1;
+        updateLightboxImage();
+    }
+
+    function updateLightboxImage() {
+        if (galleryImages.length > 0) {
+            const url = galleryImages[currentImageIndex];
+            lightboxImage.src = url;
+            downloadLink.href = url;
+        }
+    }
+
+    lightbox.querySelector('.lightbox-close').onclick = closeLightbox;
+    lightbox.querySelector('.lightbox-prev').onclick = () => changeImage(-1);
+    lightbox.querySelector('.lightbox-next').onclick = () => changeImage(1);
+
+    socket.on('connect', () => {
+        socket.emit('join', currentUsername);
+        socket.emit('get custom page data');
+    });
+
+    socket.on('custom page data', (data) => {
+        if (data.galleryImages) {
+            galleryImages = Array.isArray(data.galleryImages) ? data.galleryImages : [];
+            renderGallery();
+        }
+    });
+</script>
+
+</body>
+</html>

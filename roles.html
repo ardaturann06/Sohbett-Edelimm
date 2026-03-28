@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rol Yönetimi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0d14;--surface:#131720;--surface-2:#1a2030;--surface-3:#212840;
+  --border:#252d42;--text:#e2e8f0;--text-muted:#64748b;
+  --primary:#6366f1;--success:#22c55e;--warn:#f59e0b;--danger:#ef4444;--info:#38bdf8;--gold:#ffd700;
+  --radius:12px;
+}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);display:flex;height:100vh;overflow:hidden}
+
+/* SIDEBAR */
+.sidebar{width:220px;min-width:220px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column}
+.sb-header{padding:20px 16px;border-bottom:1px solid var(--border)}
+.sb-title{font-size:16px;font-weight:700;color:var(--primary)}
+.sb-sub{font-size:11px;color:var(--text-muted);margin-top:2px}
+.sb-nav{flex:1;padding:8px 0;overflow-y:auto}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 16px;cursor:pointer;font-size:13px;font-weight:500;color:var(--text-muted);transition:all .15s;border-radius:8px;margin:1px 8px}
+.nav-item:hover{background:var(--surface-2);color:var(--text)}
+.nav-item.active{background:var(--primary)22;color:var(--primary)}
+.nav-item i{width:18px;text-align:center;font-size:13px}
+.nav-sep{font-size:10px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.8px;padding:12px 24px 4px}
+.role-nav-item{display:flex;align-items:center;gap:8px;padding:8px 16px;cursor:pointer;font-size:12px;color:var(--text-muted);transition:all .15s;border-radius:8px;margin:1px 8px}
+.role-nav-item:hover{background:var(--surface-2);color:var(--text)}
+.role-nav-item.active{background:var(--primary)15;color:var(--primary)}
+.role-color-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.role-user-count{margin-left:auto;font-size:10px;background:var(--surface-3);padding:1px 6px;border-radius:20px}
+.sb-bottom{padding:12px 8px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:4px}
+.sb-btn{padding:9px 14px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text-muted);font-size:12px;cursor:pointer;display:flex;align-items:center;gap:8px;font-family:inherit;transition:all .15s;text-align:left}
+.sb-btn:hover{background:var(--surface-2);color:var(--text)}
+
+/* MAIN */
+.main{flex:1;display:flex;overflow:hidden}
+
+/* USER LIST PANEL */
+.users-panel{width:320px;min-width:320px;border-right:1px solid var(--border);display:flex;flex-direction:column;background:var(--surface)}
+.panel-header{padding:16px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;flex-shrink:0}
+.panel-title{font-size:14px;font-weight:700;flex:1}
+.search-wrap{padding:10px 12px;border-bottom:1px solid var(--border);flex-shrink:0}
+.search-input{background:var(--surface-2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:inherit;font-size:12px;padding:8px 12px 8px 32px;width:100%;outline:none;transition:border .15s}
+.search-input:focus{border-color:var(--primary)}
+.search-icon{position:absolute;left:22px;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:11px}
+.filter-row{padding:8px 12px;display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--border);flex-shrink:0}
+.filter-chip{padding:4px 10px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--text-muted);font-size:11px;cursor:pointer;font-family:inherit;transition:all .15s}
+.filter-chip:hover{border-color:var(--primary);color:var(--primary)}
+.filter-chip.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+.user-list{flex:1;overflow-y:auto}
+.user-list::-webkit-scrollbar{width:4px}
+.user-list::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+.user-row{display:flex;align-items:center;gap:10px;padding:11px 14px;cursor:pointer;transition:background .12s;border-bottom:1px solid var(--border)0a}
+.user-row:hover{background:var(--surface-2)}
+.user-row.selected{background:var(--primary)18;border-left:3px solid var(--primary)}
+.user-row:not(.selected){border-left:3px solid transparent}
+.u-avatar{width:34px;height:34px;border-radius:50%;object-fit:cover;flex-shrink:0}
+.u-avatar-fb{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0}
+.u-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.u-roles{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}
+.role-badge{font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;display:inline-block}
+.online-ind{width:8px;height:8px;border-radius:50%;background:var(--surface-3);border:1.5px solid var(--border);margin-left:auto;flex-shrink:0}
+.online-ind.online{background:var(--success);border-color:var(--success)44}
+.panel-footer{padding:10px 14px;border-top:1px solid var(--border);font-size:11px;color:var(--text-muted);flex-shrink:0}
+
+/* ASSIGN PANEL */
+.assign-panel{width:280px;min-width:280px;border-right:1px solid var(--border);display:flex;flex-direction:column;background:var(--surface)}
+.assign-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--text-muted);font-size:13px;gap:10px}
+.assign-body{flex:1;overflow-y:auto;padding:16px}
+.assign-body::-webkit-scrollbar{width:4px}
+.assign-body::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+.user-card{text-align:center;margin-bottom:18px;padding:16px;background:var(--surface-2);border-radius:var(--radius);border:1px solid var(--border)}
+.uc-avatar{width:56px;height:56px;border-radius:50%;object-fit:cover;margin:0 auto 8px;display:block}
+.uc-avatar-fb{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;margin:0 auto 8px}
+.uc-name{font-size:14px;font-weight:700;margin-bottom:6px}
+.uc-meta{font-size:11px;color:var(--text-muted)}
+.section-label{font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:10px}
+.role-checks{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+.role-check-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border);cursor:pointer;transition:all .15s}
+.role-check-item:hover{border-color:var(--primary)55}
+.role-check-item.checked{background:var(--primary)15;border-color:var(--primary)55}
+.role-check-item input{display:none}
+.rci-color{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.rci-label{font-size:12px;font-weight:600;flex:1}
+.rci-desc{font-size:10px;color:var(--text-muted)}
+.rci-check{width:16px;height:16px;border-radius:4px;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:9px;color:transparent;background:transparent;transition:all .15s;flex-shrink:0}
+.role-check-item.checked .rci-check{background:var(--primary);border-color:var(--primary);color:#fff}
+.perm-section{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:14px;display:none}
+.perm-section.visible{display:block}
+.perm-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.perm-item{display:flex;align-items:center;gap:7px;font-size:12px;cursor:pointer;padding:4px;border-radius:5px;transition:background .1s}
+.perm-item:hover{background:var(--surface-3)}
+.perm-item input{width:14px;height:14px;cursor:pointer;accent-color:var(--primary)}
+.assign-footer{padding:12px 14px;border-top:1px solid var(--border);flex-shrink:0}
+.btn{padding:9px 16px;border-radius:8px;border:none;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:7px}
+.btn-primary{background:var(--primary);color:#fff}.btn-primary:hover{background:#5254cc}
+.btn-success{background:var(--success);color:#fff}.btn-success:hover{background:#16a34a}
+.btn-danger{background:var(--danger);color:#fff}.btn-danger:hover{background:#dc2626}
+.btn-ghost{background:transparent;color:var(--text-muted);border:1px solid var(--border)}.btn-ghost:hover{background:var(--surface-2);color:var(--text)}
+.btn-sm{padding:5px 10px;font-size:11px}
+.btn-block{width:100%;justify-content:center}
+input[type=text],input[type=color],textarea,select{background:var(--surface-3);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:inherit;font-size:13px;padding:8px 12px;width:100%;outline:none;transition:border .15s}
+input:focus,textarea:focus,select:focus{border-color:var(--primary)}
+label{font-size:12px;font-weight:600;color:var(--text-muted);display:block;margin-bottom:4px}
+
+/* ROLE DEFS PANEL */
+.roles-panel{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.roles-body{flex:1;overflow-y:auto;padding:18px}
+.roles-body::-webkit-scrollbar{width:5px}
+.roles-body::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+.tab-row{display:flex;gap:4px;padding:10px 18px;border-bottom:1px solid var(--border);flex-shrink:0}
+.tab-btn{padding:7px 14px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text-muted);font-size:12px;cursor:pointer;font-family:inherit;font-weight:500;transition:all .15s}
+.tab-btn:hover{color:var(--text);background:var(--surface-2)}
+.tab-btn.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+
+/* SYSTEM ROLE CARDS */
+.sys-role-card{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:10px;display:flex;align-items:flex-start;gap:12px}
+.src-icon{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.src-info{flex:1}
+.src-name{font-size:14px;font-weight:700;margin-bottom:4px}
+.src-desc{font-size:12px;color:var(--text-muted);margin-bottom:8px}
+.src-perms{display:flex;flex-wrap:wrap;gap:4px}
+.perm-tag{font-size:10px;padding:2px 7px;border-radius:20px;background:var(--surface-3);color:var(--text-muted);border:1px solid var(--border)}
+.src-count{font-size:11px;color:var(--text-muted);margin-left:auto;white-space:nowrap}
+
+/* CUSTOM ROLE CARDS */
+.custom-role-card{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:10px;display:flex;align-items:center;gap:12px;transition:border .15s}
+.custom-role-card:hover{border-color:var(--border)}
+.crc-drag{color:var(--text-muted);cursor:move;font-size:12px;padding:4px}
+.crc-color{width:12px;height:12px;border-radius:50%;flex-shrink:0;border:1.5px solid rgba(255,255,255,.15)}
+.crc-info{flex:1;min-width:0}
+.crc-name{font-size:13px;font-weight:600;margin-bottom:4px}
+.crc-perms{display:flex;flex-wrap:wrap;gap:3px}
+.crc-count{font-size:11px;color:var(--text-muted);margin-right:8px;white-space:nowrap}
+.crc-actions{display:flex;gap:4px}
+
+/* CREATE ROLE FORM */
+.create-role-form{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:16px}
+.form-row{display:grid;gap:10px;margin-bottom:12px}
+.form-2{grid-template-columns:1fr 1fr}
+.perm-all-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.create-perm-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.cperm-item{display:flex;align-items:center;gap:6px;font-size:12px;padding:6px 8px;border-radius:6px;background:var(--surface-3);border:1px solid transparent;cursor:pointer;transition:all .15s}
+.cperm-item:hover{border-color:var(--border)}
+.cperm-item input{accent-color:var(--primary);width:14px;height:14px;cursor:pointer}
+
+/* PERMISSION MATRIX */
+.matrix-wrap{overflow-x:auto}
+.matrix-table{border-collapse:collapse;min-width:100%;font-size:12px}
+.matrix-table th{padding:10px 12px;text-align:center;border-bottom:1px solid var(--border);color:var(--text-muted);font-weight:600;white-space:nowrap}
+.matrix-table th.perm-col{writing-mode:vertical-lr;transform:rotate(180deg);height:100px;vertical-align:bottom;font-size:11px;padding:6px 8px}
+.matrix-table td{padding:8px 12px;border-bottom:1px solid var(--border)20;text-align:center;vertical-align:middle}
+.matrix-table td.role-name-cell{text-align:left;font-weight:600;white-space:nowrap}
+.matrix-table tr:hover td{background:var(--surface-2)60}
+.matrix-check{color:var(--success);font-size:14px}
+.matrix-cross{color:var(--border);font-size:12px}
+
+/* HISTORY */
+.history-item{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)30}
+.history-icon{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0}
+.history-body{flex:1;font-size:12px}
+.history-time{font-size:10px;color:var(--text-muted);margin-top:2px}
+
+/* TOAST */
+.toast-container{position:fixed;top:16px;right:16px;z-index:999;display:flex;flex-direction:column;gap:5px}
+.toast{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:10px 16px;font-size:13px;display:flex;align-items:center;gap:8px;animation:slideIn .2s ease;box-shadow:0 4px 16px rgba(0,0,0,.3)}
+.toast.success{border-color:var(--success);color:var(--success)}
+.toast.error{border-color:var(--danger);color:var(--danger)}
+@keyframes slideIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:translateX(0)}}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="sb-header">
+    <div class="sb-title"><i class="fas fa-user-tag" style="margin-right:7px;color:var(--primary)"></i>Rol Yönetimi</div>
+    <div class="sb-sub">İzin & Atama Sistemi</div>
+  </div>
+  <div class="sb-nav">
+    <div class="nav-sep">Görünüm</div>
+    <div class="nav-item active" onclick="setView('list',this)"><i class="fas fa-users"></i>Kullanıcı Listesi</div>
+    <div class="nav-item" onclick="setView('matrix',this)"><i class="fas fa-table"></i>İzin Matrisi</div>
+    <div class="nav-item" onclick="setView('history',this)"><i class="fas fa-history"></i>Değişiklik Geçmişi</div>
+    <div class="nav-sep">Roller</div>
+    <div class="role-nav-item active" data-role-filter="hepsi" onclick="filterByRole('hepsi',this)">
+      <span class="role-color-dot" style="background:var(--text-muted)"></span>Hepsi<span class="role-user-count" id="cnt-hepsi">0</span>
+    </div>
+    <div class="role-nav-item" data-role-filter="admin" onclick="filterByRole('admin',this)">
+      <span class="role-color-dot" style="background:#a78bfa"></span>Admin<span class="role-user-count" id="cnt-admin">0</span>
+    </div>
+    <div class="role-nav-item" data-role-filter="moderator" onclick="filterByRole('moderator',this)">
+      <span class="role-color-dot" style="background:#34d399"></span>Moderatör<span class="role-user-count" id="cnt-moderator">0</span>
+    </div>
+    <div class="role-nav-item" data-role-filter="user" onclick="filterByRole('user',this)">
+      <span class="role-color-dot" style="background:var(--text-muted)"></span>Kullanıcı<span class="role-user-count" id="cnt-user">0</span>
+    </div>
+    <div id="customRoleNavItems"></div>
+  </div>
+  <div class="sb-bottom">
+    <button class="sb-btn" id="backBtn"><i class="fas fa-arrow-left"></i>Admin Paneli</button>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- KULLANICI LİSTESİ VIEW -->
+  <div id="view-list" style="display:flex;flex:1;overflow:hidden">
+    <!-- Users Panel -->
+    <div class="users-panel">
+      <div class="panel-header">
+        <span class="panel-title">Kullanıcılar</span>
+        <span style="font-size:11px;color:var(--text-muted)" id="userCountLabel">0 kullanıcı</span>
+      </div>
+      <div class="search-wrap" style="position:relative">
+        <i class="fas fa-search search-icon"></i>
+        <input type="text" class="search-input" id="searchUser" placeholder="Kullanıcı ara..." oninput="renderUserList()">
+      </div>
+      <div class="filter-row" id="filterRow">
+        <button class="filter-chip active" data-role="hepsi" onclick="setRoleFilter('hepsi',this)">Hepsi</button>
+        <button class="filter-chip" data-role="admin" onclick="setRoleFilter('admin',this)">Admin</button>
+        <button class="filter-chip" data-role="moderator" onclick="setRoleFilter('moderator',this)">Moderatör</button>
+        <button class="filter-chip" data-role="user" onclick="setRoleFilter('user',this)">Kullanıcı</button>
+      </div>
+      <div class="user-list" id="userList"></div>
+      <div class="panel-footer" id="listFooter">Kullanıcıya tıklayarak rol atayın</div>
+    </div>
+
+    <!-- Assign Panel -->
+    <div class="assign-panel">
+      <div class="panel-header">
+        <span class="panel-title">Rol Ata</span>
+      </div>
+      <div class="assign-empty" id="assignEmpty">
+        <i class="fas fa-user-circle" style="font-size:40px;opacity:.2"></i>
+        <span>Kullanıcı seçin</span>
+      </div>
+      <div id="assignContent" style="display:none;flex:1;overflow:hidden;flex-direction:column">
+        <div class="assign-body">
+          <div class="user-card">
+            <div id="assignAvatarWrap"></div>
+            <div class="uc-name" id="assignName"></div>
+            <div class="uc-meta" id="assignMeta"></div>
+            <div class="u-roles" id="assignCurrentRoles" style="justify-content:center;margin-top:8px"></div>
+          </div>
+
+          <div class="section-label">ROLLER</div>
+          <div class="role-checks" id="roleChecks"></div>
+
+          <div class="perm-section" id="modPerms">
+            <div class="section-label" style="margin-bottom:8px">MODERATÖR İZİNLERİ</div>
+            <div class="perm-grid" id="permGrid">
+              <label class="perm-item"><input type="checkbox" id="p_canBan"> Yasaklama</label>
+              <label class="perm-item"><input type="checkbox" id="p_canDeleteGroup"> Grup Silme</label>
+              <label class="perm-item"><input type="checkbox" id="p_canViewLogs"> Log Görme</label>
+              <label class="perm-item"><input type="checkbox" id="p_canBroadcast"> Duyuru</label>
+              <label class="perm-item"><input type="checkbox" id="p_canViewMessages"> Mesaj Okuma</label>
+              <label class="perm-item"><input type="checkbox" id="p_canManageRoles"> Rol Yönetimi</label>
+              <label class="perm-item"><input type="checkbox" id="p_canViewCustomPage"> Özel Sayfa</label>
+              <label class="perm-item"><input type="checkbox" id="p_canManageUsers"> Kullanıcı Yön.</label>
+            </div>
+          </div>
+        </div>
+        <div class="assign-footer">
+          <div style="display:flex;gap:7px">
+            <button class="btn btn-primary btn-block" onclick="saveUserRole()"><i class="fas fa-save"></i> Kaydet</button>
+          </div>
+          <div style="display:flex;gap:7px;margin-top:6px">
+            <button class="btn btn-ghost btn-sm" style="flex:1;justify-content:center" onclick="grantAllPerms()"><i class="fas fa-unlock"></i> Tüm İzin</button>
+            <button class="btn btn-ghost btn-sm" style="flex:1;justify-content:center" onclick="revokeAllPerms()"><i class="fas fa-lock"></i> Sıfırla</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Role Definitions Panel -->
+    <div class="roles-panel">
+      <div class="panel-header" style="padding:14px 18px">
+        <span class="panel-title">Rol Tanımları</span>
+        <button class="btn btn-primary btn-sm" onclick="toggleCreateForm()"><i class="fas fa-plus"></i> Yeni Rol</button>
+      </div>
+      <div class="tab-row">
+        <button class="tab-btn active" onclick="switchTab('system',this)">Sistem Rolleri</button>
+        <button class="tab-btn" onclick="switchTab('custom',this)">Özel Roller</button>
+        <button class="tab-btn" onclick="switchTab('stats',this)">İstatistik</button>
+      </div>
+      <div class="roles-body">
+
+        <!-- System Roles Tab -->
+        <div id="tab-system">
+          <div class="sys-role-card">
+            <div class="src-icon" style="background:#ffd70020;color:#ffd700"><i class="fas fa-crown"></i></div>
+            <div class="src-info">
+              <div class="src-name" style="color:#ffd700">Kurucu</div>
+              <div class="src-desc">Tam sistem erişimi. Atama yapılamaz — FOUNDERS listesinden yönetilir.</div>
+              <div class="src-perms"><span class="perm-tag">Tüm İzinler</span><span class="perm-tag">Atama Yapamaz</span></div>
+            </div>
+            <div class="src-count" id="cnt-sys-founder">0 kişi</div>
+          </div>
+          <div class="sys-role-card">
+            <div class="src-icon" style="background:#a78bfa20;color:#a78bfa"><i class="fas fa-shield-halved"></i></div>
+            <div class="src-info">
+              <div class="src-name" style="color:#a78bfa">Admin</div>
+              <div class="src-desc">Tüm yönetim yetkilerine sahip. Kullanıcı yönetimi, log görme, moderatör atama.</div>
+              <div class="src-perms"><span class="perm-tag">Tam Yetki</span><span class="perm-tag">Admin Paneli</span><span class="perm-tag">Log Erişimi</span></div>
+            </div>
+            <div class="src-count" id="cnt-sys-admin">0 kişi</div>
+          </div>
+          <div class="sys-role-card">
+            <div class="src-icon" style="background:#34d39920;color:#34d399"><i class="fas fa-user-shield"></i></div>
+            <div class="src-info">
+              <div class="src-name" style="color:#34d399">Moderatör</div>
+              <div class="src-desc">Kişiye özel izin seti. Hangi işlemleri yapabileceği admin tarafından belirlenir.</div>
+              <div class="src-perms" id="modPermTags"></div>
+            </div>
+            <div class="src-count" id="cnt-sys-mod">0 kişi</div>
+          </div>
+          <div class="sys-role-card">
+            <div class="src-icon" style="background:#64748b20;color:#94a3b8"><i class="fas fa-user"></i></div>
+            <div class="src-info">
+              <div class="src-name" style="color:#94a3b8">Kullanıcı</div>
+              <div class="src-desc">Standart kayıtlı kullanıcı. Sohbet, grup oluşturma, profil düzenleme.</div>
+              <div class="src-perms"><span class="perm-tag">Sohbet</span><span class="perm-tag">Grup</span><span class="perm-tag">Profil</span></div>
+            </div>
+            <div class="src-count" id="cnt-sys-user">0 kişi</div>
+          </div>
+        </div>
+
+        <!-- Custom Roles Tab -->
+        <div id="tab-custom" style="display:none">
+          <!-- Create Form -->
+          <div class="create-role-form" id="createRoleForm" style="display:none">
+            <div style="font-size:14px;font-weight:700;margin-bottom:14px" id="createFormTitle">Yeni Rol Oluştur</div>
+            <div class="form-row form-2">
+              <div><label>Rol Adı</label><input type="text" id="newRoleName" placeholder="VIP, Yardımcı..." maxlength="30"></div>
+              <div><label>Renk</label><input type="color" id="newRoleColor" value="#6366f1" style="height:38px;padding:4px;cursor:pointer"></div>
+            </div>
+            <div>
+              <div class="perm-all-row">
+                <label style="margin:0">İzinler</label>
+                <div style="display:flex;gap:6px">
+                  <button class="btn btn-ghost btn-sm" onclick="checkAllNewPerms(true)">Tümünü Seç</button>
+                  <button class="btn btn-ghost btn-sm" onclick="checkAllNewPerms(false)">Temizle</button>
+                </div>
+              </div>
+              <div class="create-perm-grid">
+                <label class="cperm-item"><input type="checkbox" class="new-perm" value="canBan"><span>Yasaklama</span></label>
+                <label class="cperm-item"><input type="checkbox" class="new-perm" value="canDeleteGroup"><span>Grup Silme</span></label>
+                <label class="cperm-item"><input type="checkbox" class="new-perm" value="canViewLogs"><span>Log Görme</span></label>
+                <label class="cperm-item"><input type="checkbox" class="new-perm" value="canBroadcast"><span>Duyuru</span></label>
+                <label class="cperm-item"><input type="checkbox" class="new-perm" value="canViewMessages"><span>Mesaj Okuma</span></label>
+                <label class="cperm-item"><input type="checkbox" class="new-perm" value="canManageRoles"><span>Rol Yönetimi</span></label>
+                <label class="cperm-item"><input type="checkbox" class="new-perm" value="canManageUsers"><span>Kullanıcı Yön.</span></label>
+                <label class="cperm-item"><input type="checkbox" class="new-perm" value="canManageServer"><span>Sunucu Yön.</span></label>
+                <label class="cperm-item"><input type="checkbox" class="new-perm" value="canManageSiteDesign"><span>Site Tasarımı</span></label>
+                <label class="cperm-item"><input type="checkbox" class="new-perm" value="canViewUsers"><span>Kullanıcıları Gör</span></label>
+                <label class="cperm-item"><input type="checkbox" class="new-perm" value="canViewGroups"><span>Grupları Gör</span></label>
+                <label class="cperm-item"><input type="checkbox" class="new-perm" value="canViewCustomPage"><span>Özel Sayfa</span></label>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:14px">
+              <button class="btn btn-primary" id="createRoleBtn" onclick="submitCreateRole()"><i class="fas fa-plus"></i> Oluştur</button>
+              <button class="btn btn-ghost" onclick="resetCreateForm()">İptal</button>
+            </div>
+          </div>
+
+          <div id="customRoleList">
+            <div style="text-align:center;color:var(--text-muted);padding:40px;font-size:13px">
+              <i class="fas fa-user-tag" style="font-size:32px;margin-bottom:8px;display:block;opacity:.2"></i>Henüz özel rol yok.<br>
+              <button class="btn btn-primary btn-sm" style="margin-top:12px" onclick="toggleCreateForm()"><i class="fas fa-plus"></i> İlk Rolü Oluştur</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stats Tab -->
+        <div id="tab-stats" style="display:none">
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-bottom:20px" id="statsCards"></div>
+          <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius);padding:14px">
+            <div style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:12px">ÜYE BAŞINA ROL DAĞILIMI</div>
+            <div id="roleBarChart"></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- İZİN MATRİSİ VIEW -->
+  <div id="view-matrix" style="display:none;flex:1;flex-direction:column;overflow:hidden">
+    <div class="panel-header" style="padding:16px 20px;border-bottom:1px solid var(--border)">
+      <i class="fas fa-table" style="color:var(--primary);margin-right:8px"></i>
+      <span class="panel-title">İzin Matrisi</span>
+      <span style="font-size:12px;color:var(--text-muted);margin-left:auto">Tüm roller ve izinlerin karşılaştırması</span>
+    </div>
+    <div style="flex:1;overflow:auto;padding:20px">
+      <div class="matrix-wrap">
+        <table class="matrix-table" id="matrixTable"></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- GEÇMİŞ VIEW -->
+  <div id="view-history" style="display:none;flex:1;flex-direction:column;overflow:hidden">
+    <div class="panel-header" style="padding:16px 20px;border-bottom:1px solid var(--border)">
+      <i class="fas fa-history" style="color:var(--primary);margin-right:8px"></i>
+      <span class="panel-title">Değişiklik Geçmişi</span>
+      <button class="btn btn-ghost btn-sm" style="margin-left:auto" onclick="loadHistory()"><i class="fas fa-sync"></i> Yenile</button>
+    </div>
+    <div style="flex:1;overflow-y:auto;padding:20px">
+      <div id="historyList"><div style="text-align:center;color:var(--text-muted);padding:40px;font-size:13px"><i class="fas fa-history" style="font-size:32px;margin-bottom:8px;display:block;opacity:.2"></i>Yükleniyor...</div></div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const params = new URLSearchParams(location.search);
+const currentUsername = params.get('username') || '';
+if (!currentUsername) location.href = '/login';
+document.getElementById('backBtn').onclick = () => location.href = '/admin?username=' + encodeURIComponent(currentUsername);
+
+const socket = io();
+let allUsers = [], customRoles = {}, selectedUser = null, activeTab = 'system', roleFilter = 'hepsi', editingRole = null;
+
+const PERM_LABELS = {
+    canBan:'Yasaklama', canDeleteGroup:'Grup Silme', canViewLogs:'Log Görme', canBroadcast:'Duyuru',
+    canViewMessages:'Mesaj Okuma', canManageRoles:'Rol Yönetimi', canManageUsers:'Kullanıcı Yönetimi',
+    canManageServer:'Sunucu Yönetimi', canManageSiteDesign:'Site Tasarımı',
+    canViewUsers:'Kullanıcıları Gör', canViewGroups:'Grupları Gör', canViewCustomPage:'Özel Sayfa'
+};
+const ALL_PERMS = Object.keys(PERM_LABELS);
+
+socket.on('connect', () => {
+    socket.emit('join', currentUsername);
+    socket.emit('admin get users');
+    socket.emit('admin get server settings');
+    loadHistory();
+});
+
+socket.on('admin user list', (users) => { allUsers = users; renderUserList(); updateCounts(); renderStats(); renderMatrix(); });
+socket.on('admin server settings', (settings) => { customRoles = settings.customRoles || {}; renderRoleDefs(); updateRoleChecks(); updateCustomRoleNav(); renderMatrix(); renderStats(); });
+socket.on('admin user list changed', () => socket.emit('admin get users'));
+
+// ── NAVIGATION ────────────────────────────────────────────
+function setView(view, el) {
+    ['list','matrix','history'].forEach(v => document.getElementById('view-'+v).style.display = 'none');
+    document.getElementById('view-'+view).style.display = view === 'list' ? 'flex' : 'flex';
+    document.getElementById('view-'+view).style.flexDirection = view === 'list' ? 'row' : 'column';
+    document.querySelectorAll('.sidebar .nav-item').forEach(x => x.classList.remove('active'));
+    el.classList.add('active');
+    if (view === 'matrix') renderMatrix();
+    if (view === 'history') loadHistory();
+}
+
+function filterByRole(role, el) {
+    roleFilter = role;
+    // sidebar nav
+    document.querySelectorAll('.role-nav-item').forEach(x => x.classList.toggle('active', x.dataset.roleFilter === role));
+    // filter chips
+    document.querySelectorAll('.filter-chip').forEach(x => x.classList.toggle('active', x.dataset.role === role));
+    renderUserList();
+}
+
+function setRoleFilter(role, btn) {
+    roleFilter = role;
+    if (btn) {
+        document.querySelectorAll('.filter-chip').forEach(x => x.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelectorAll('.role-nav-item').forEach(x => x.classList.toggle('active', x.dataset.roleFilter === role));
+    }
+    renderUserList();
+}
+
+function switchTab(tab, el) {
+    ['system','custom','stats'].forEach(t => document.getElementById('tab-'+t).style.display = 'none');
+    document.getElementById('tab-'+tab).style.display = 'block';
+    document.querySelectorAll('.tab-btn').forEach(x => x.classList.remove('active'));
+    el.classList.add('active');
+    if (tab === 'stats') renderStats();
+}
+
+// ── USER LIST ─────────────────────────────────────────────
+function renderUserList() {
+    const q = document.getElementById('searchUser').value.toLowerCase();
+    const list = document.getElementById('userList');
+    list.innerHTML = '';
+    let filtered = allUsers.filter(u => {
+        const roles = u.roles || ['user'];
+        const matchSearch = !q || u.username.toLowerCase().includes(q);
+        const matchRole = roleFilter === 'hepsi' || roles.includes(roleFilter);
+        return matchSearch && matchRole;
+    });
+    document.getElementById('userCountLabel').textContent = filtered.length + ' kullanıcı';
+    if (!filtered.length) { list.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:30px;font-size:13px">Sonuç bulunamadı</div>'; return; }
+    filtered.forEach(user => {
+        const row = document.createElement('div');
+        row.className = 'user-row' + (selectedUser?.username === user.username ? ' selected' : '');
+        row.dataset.username = user.username;
+        const roles = user.roles || ['user'];
+        // Avatar
+        const avWrap = document.createElement('div');
+        if (user.avatar) {
+            const img = document.createElement('img'); img.className='u-avatar'; img.src=user.avatar;
+            img.onerror=()=>{ avWrap.innerHTML=''; avWrap.appendChild(makeAvatarFb(user.username, roles)); };
+            avWrap.appendChild(img);
+        } else avWrap.appendChild(makeAvatarFb(user.username, roles));
+        const info = document.createElement('div'); info.style.flex='1'; info.style.minWidth='0';
+        const name = document.createElement('div'); name.className='u-name'; name.textContent=user.username;
+        const roleBadges = document.createElement('div'); roleBadges.className='u-roles';
+        getRoleDisplay(roles).forEach(({label,bg,color}) => {
+            const b=document.createElement('span'); b.className='role-badge'; b.textContent=label; b.style.background=bg; b.style.color=color; roleBadges.appendChild(b);
+        });
+        info.appendChild(name); info.appendChild(roleBadges);
+        const dot = document.createElement('span'); dot.className='online-ind'+(user.isOnline?' online':'');
+        row.appendChild(avWrap); row.appendChild(info); row.appendChild(dot);
+        row.onclick = () => selectUser(user);
+        list.appendChild(row);
+    });
+}
+
+function makeAvatarFb(name, roles) {
+    const el = document.createElement('div'); el.className='u-avatar-fb';
+    const [bg,color] = getRolePrimaryColor(roles);
+    el.style.background=bg; el.style.color=color; el.textContent=name.charAt(0).toUpperCase();
+    return el;
+}
+
+function getRolePrimaryColor(roles) {
+    if (roles.includes('founder')) return ['#ffd70022','#ffd700'];
+    if (roles.includes('admin')) return ['#a78bfa22','#a78bfa'];
+    if (roles.includes('moderator')) return ['#34d39922','#34d399'];
+    const customRole = roles.find(r => customRoles[r]);
+    if (customRole) { const c = customRoles[customRole].color||'#6366f1'; return [c+'22',c]; }
+    return ['#64748b22','#94a3b8'];
+}
+
+function getRoleDisplay(roles) {
+    return roles.map(r => {
+        if (r === 'founder') return { label:'Kurucu', bg:'#ffd70022', color:'#ffd700' };
+        if (r === 'admin') return { label:'Admin', bg:'#a78bfa22', color:'#a78bfa' };
+        if (r === 'moderator') return { label:'Moderatör', bg:'#34d39922', color:'#34d399' };
+        if (r === 'user') return { label:'Kullanıcı', bg:'#64748b22', color:'#94a3b8' };
+        if (customRoles[r]) { const c=customRoles[r].color||'#6366f1'; return { label:r, bg:c+'22', color:c }; }
+        return { label:r, bg:'#64748b22', color:'#94a3b8' };
+    });
+}
+
+// ── SELECT USER ───────────────────────────────────────────
+function selectUser(user) {
+    selectedUser = user;
+    // selected highlight
+    document.querySelectorAll('.user-row').forEach(r => r.classList.toggle('selected', r.dataset.username === user.username));
+    document.getElementById('assignEmpty').style.display = 'none';
+    document.getElementById('assignContent').style.display = 'flex';
+    // Avatar
+    const wrap = document.getElementById('assignAvatarWrap'); wrap.innerHTML = '';
+    const roles = user.roles || ['user'];
+    if (user.avatar) {
+        const img=document.createElement('img'); img.className='uc-avatar'; img.src=user.avatar;
+        img.onerror=()=>{ wrap.innerHTML=''; const fb=document.createElement('div'); fb.className='uc-avatar-fb'; const [bg,c]=getRolePrimaryColor(roles); fb.style.background=bg; fb.style.color=c; fb.textContent=user.username.charAt(0).toUpperCase(); wrap.appendChild(fb); };
+        wrap.appendChild(img);
+    } else {
+        const fb=document.createElement('div'); fb.className='uc-avatar-fb'; const [bg,c]=getRolePrimaryColor(roles); fb.style.background=bg; fb.style.color=c; fb.textContent=user.username.charAt(0).toUpperCase(); wrap.appendChild(fb);
+    }
+    document.getElementById('assignName').textContent = user.username;
+    document.getElementById('assignMeta').textContent = (user.email||'') + (user.lastLogin ? ' · Son giriş: '+new Date(user.lastLogin).toLocaleDateString('tr-TR') : '');
+    // Current role badges
+    const cr = document.getElementById('assignCurrentRoles'); cr.innerHTML = '';
+    getRoleDisplay(roles).forEach(({label,bg,color})=>{ const b=document.createElement('span'); b.className='role-badge'; b.textContent=label; b.style.background=bg; b.style.color=color; cr.appendChild(b); });
+    // Role checkboxes state
+    document.querySelectorAll('.role-check-item').forEach(item => {
+        const val = item.dataset.role;
+        const checked = roles.includes(val);
+        item.classList.toggle('checked', checked);
+    });
+    // Perm section
+    handleRoleChange();
+    if (roles.includes('moderator') && user.permissions) {
+        ['canBan','canDeleteGroup','canViewLogs','canBroadcast','canViewMessages','canManageRoles','canViewCustomPage','canManageUsers'].forEach(p => {
+            const el = document.getElementById('p_'+p); if(el) el.checked = !!user.permissions[p];
+        });
+    }
+}
+
+function handleRoleChange() {
+    const modItem = document.querySelector('.role-check-item[data-role="moderator"]');
+    const modChecked = modItem?.classList.contains('checked');
+    document.getElementById('modPerms').classList.toggle('visible', !!modChecked);
+}
+
+function buildRoleCheckItem(role, label, color, desc) {
+    const item = document.createElement('div'); item.className='role-check-item'; item.dataset.role=role;
+    const dot=document.createElement('div'); dot.className='rci-color'; dot.style.background=color;
+    const info=document.createElement('div'); info.style.flex='1';
+    const lbl=document.createElement('div'); lbl.className='rci-label'; lbl.textContent=label;
+    const d=document.createElement('div'); d.className='rci-desc'; d.textContent=desc;
+    info.appendChild(lbl); info.appendChild(d);
+    const chk=document.createElement('div'); chk.className='rci-check'; chk.innerHTML='<i class="fas fa-check"></i>';
+    item.appendChild(dot); item.appendChild(info); item.appendChild(chk);
+    item.onclick=()=>{ item.classList.toggle('checked'); handleRoleChange(); };
+    return item;
+}
+
+function updateRoleChecks() {
+    const c=document.getElementById('roleChecks'); c.innerHTML='';
+    c.appendChild(buildRoleCheckItem('admin','Admin','#a78bfa','Tam yönetim yetkisi'));
+    c.appendChild(buildRoleCheckItem('moderator','Moderatör','#34d399','Özel izin seti'));
+    c.appendChild(buildRoleCheckItem('user','Kullanıcı','#94a3b8','Standart üye'));
+    Object.entries(customRoles).forEach(([name,role])=>{
+        c.appendChild(buildRoleCheckItem(name, name, role.color||'#6366f1', getPermSummary(role.permissions)));
+    });
+    if (selectedUser) {
+        const roles=selectedUser.roles||['user'];
+        document.querySelectorAll('.role-check-item').forEach(item=>{
+            item.classList.toggle('checked', roles.includes(item.dataset.role));
+        });
+        handleRoleChange();
+    }
+}
+
+function getPermSummary(perms) {
+    if (!perms) return 'Yetki yok';
+    const active=Object.entries(perms).filter(([,v])=>v).map(([k])=>PERM_LABELS[k]||k);
+    if (!active.length) return 'Yetki yok';
+    if (active.length <= 2) return active.join(', ');
+    return active.slice(0,2).join(', ')+' +'+( active.length-2);
+}
+
+function saveUserRole() {
+    if (!selectedUser) return;
+    const roles=[...document.querySelectorAll('.role-check-item.checked')].map(x=>x.dataset.role);
+    if (!roles.length) roles.push('user');
+    let permissions = null;
+    if (roles.includes('moderator')) {
+        permissions = {};
+        ['canBan','canDeleteGroup','canViewLogs','canBroadcast','canViewMessages','canManageRoles','canViewCustomPage','canManageUsers'].forEach(p=>{
+            const el=document.getElementById('p_'+p); if(el) permissions[p]=el.checked;
+        });
+    }
+    socket.emit('admin update role', { targetUsername: selectedUser.username, roles, permissions });
+    showToast(selectedUser.username+' rolü güncellendi', 'success');
+}
+
+function grantAllPerms() { document.querySelectorAll('#modPerms input[type=checkbox]').forEach(cb=>cb.checked=true); }
+function revokeAllPerms() { document.querySelectorAll('#modPerms input[type=checkbox]').forEach(cb=>cb.checked=false); }
+
+// ── ROLE DEFS ─────────────────────────────────────────────
+function renderRoleDefs() {
+    renderCustomRoles();
+    // Sys counts
+    const founders = allUsers.filter(u=>(u.roles||[]).includes('founder')).length;
+    const admins = allUsers.filter(u=>(u.roles||[]).includes('admin')).length;
+    const mods = allUsers.filter(u=>(u.roles||[]).includes('moderator')).length;
+    const users = allUsers.filter(u=>{ const r=u.roles||['user']; return !r.includes('admin')&&!r.includes('moderator')&&!r.includes('founder'); }).length;
+    ['founder','admin','mod','user'].forEach((k,i) => {
+        const el=document.getElementById('cnt-sys-'+k); if(el) el.textContent=[founders,admins,mods,users][i]+' kişi';
+    });
+    // Mod perm tags
+    const mt=document.getElementById('modPermTags'); if(!mt) return;
+    mt.innerHTML='<span class="perm-tag">Özel İzinli</span>';
+    if (PERM_LABELS.canBan) mt.innerHTML += '<span class="perm-tag">Yasaklama*</span>';
+}
+
+function renderCustomRoles() {
+    const c = document.getElementById('customRoleList'); c.innerHTML='';
+    const entries = Object.entries(customRoles);
+    if (!entries.length) {
+        c.innerHTML='<div style="text-align:center;color:var(--text-muted);padding:40px;font-size:13px"><i class="fas fa-user-tag" style="font-size:32px;margin-bottom:8px;display:block;opacity:.2"></i>Henüz özel rol yok.<br><button class="btn btn-primary btn-sm" style="margin-top:12px" onclick="toggleCreateForm()"><i class="fas fa-plus"></i> İlk Rolü Oluştur</button></div>';
+        return;
+    }
+    const wrap = document.createElement('div'); wrap.id='sortableRoles';
+    entries.forEach(([name,role])=>{
+        const userCount = allUsers.filter(u=>(u.roles||[]).includes(name)).length;
+        const card=document.createElement('div'); card.className='custom-role-card'; card.dataset.roleName=name;
+        card.innerHTML=`
+          <i class="fas fa-grip-vertical crc-drag"></i>
+          <div class="crc-color" style="background:${role.color||'#6366f1'}"></div>
+          <div class="crc-info">
+            <div class="crc-name">${escapeHtml(name)}</div>
+            <div class="crc-perms">${getPermTags(role.permissions)}</div>
+          </div>
+          <span class="crc-count">${userCount} kişi</span>
+          <div class="crc-actions">
+            <button class="btn btn-ghost btn-sm" onclick="duplicateRole('${escapeHtml(name)}')" title="Kopyala"><i class="fas fa-copy"></i></button>
+            <button class="btn btn-ghost btn-sm" onclick="editRole('${escapeHtml(name)}')" title="Düzenle"><i class="fas fa-pen"></i></button>
+            <button class="btn btn-danger btn-sm" onclick="deleteRole('${escapeHtml(name)}')" title="Sil"><i class="fas fa-trash"></i></button>
+          </div>`;
+        wrap.appendChild(card);
+    });
+    c.appendChild(wrap);
+    new Sortable(wrap, {
+        handle: '.crc-drag', animation: 150,
+        onEnd: () => { const order=[...wrap.children].map(el=>el.dataset.roleName); socket.emit('admin reorder roles', order); }
+    });
+}
+
+function getPermTags(perms) {
+    if (!perms) return '<span class="perm-tag">Yetki yok</span>';
+    const active=Object.entries(perms).filter(([,v])=>v);
+    if (!active.length) return '<span class="perm-tag">Yetki yok</span>';
+    return active.slice(0,3).map(([k])=>`<span class="perm-tag">${PERM_LABELS[k]||k}</span>`).join('')+(active.length>3?`<span class="perm-tag">+${active.length-3}</span>`:'');
+}
+
+function updateCustomRoleNav() {
+    const c=document.getElementById('customRoleNavItems'); c.innerHTML='';
+    Object.entries(customRoles).forEach(([name,role])=>{
+        const count=allUsers.filter(u=>(u.roles||[]).includes(name)).length;
+        const item=document.createElement('div'); item.className='role-nav-item'; item.dataset.roleFilter=name;
+        item.onclick=()=>filterByRole(name,item);
+        item.innerHTML=`<span class="role-color-dot" style="background:${role.color||'#6366f1'}"></span>${escapeHtml(name)}<span class="role-user-count">${count}</span>`;
+        c.appendChild(item);
+    });
+}
+
+// ── CREATE / EDIT ROLE ────────────────────────────────────
+function toggleCreateForm() {
+    const f=document.getElementById('createRoleForm');
+    if (f.style.display==='none') { f.style.display='block'; switchTab('custom', document.querySelectorAll('.tab-btn')[1]); }
+    else { resetCreateForm(); }
+}
+
+function resetCreateForm() {
+    editingRole=null;
+    document.getElementById('newRoleName').value=''; document.getElementById('newRoleName').disabled=false;
+    document.getElementById('newRoleColor').value='#6366f1';
+    document.querySelectorAll('.new-perm').forEach(cb=>cb.checked=false);
+    document.getElementById('createRoleBtn').innerHTML='<i class="fas fa-plus"></i> Oluştur';
+    document.getElementById('createFormTitle').textContent='Yeni Rol Oluştur';
+    document.getElementById('createRoleForm').style.display='none';
+}
+
+function editRole(name) {
+    const role=customRoles[name]; if(!role) return;
+    editingRole=name;
+    document.getElementById('createRoleForm').style.display='block';
+    document.getElementById('createFormTitle').textContent='Rolü Düzenle: '+name;
+    document.getElementById('createRoleBtn').innerHTML='<i class="fas fa-save"></i> Güncelle';
+    document.getElementById('newRoleName').value=name; document.getElementById('newRoleName').disabled=true;
+    document.getElementById('newRoleColor').value=role.color||'#6366f1';
+    document.querySelectorAll('.new-perm').forEach(cb=>{ cb.checked=!!(role.permissions&&role.permissions[cb.value]); });
+    switchTab('custom', document.querySelectorAll('.tab-btn')[1]);
+    document.getElementById('createRoleForm').scrollIntoView({behavior:'smooth'});
+}
+
+function duplicateRole(name) {
+    const role=customRoles[name]; if(!role) return;
+    editingRole=null;
+    document.getElementById('createRoleForm').style.display='block';
+    document.getElementById('createFormTitle').textContent='Rol Kopyala';
+    document.getElementById('createRoleBtn').innerHTML='<i class="fas fa-copy"></i> Oluştur';
+    document.getElementById('newRoleName').value=name+' Kopya'; document.getElementById('newRoleName').disabled=false;
+    document.getElementById('newRoleColor').value=role.color||'#6366f1';
+    document.querySelectorAll('.new-perm').forEach(cb=>{ cb.checked=!!(role.permissions&&role.permissions[cb.value]); });
+    switchTab('custom', document.querySelectorAll('.tab-btn')[1]);
+}
+
+function submitCreateRole() {
+    const name=document.getElementById('newRoleName').value.trim();
+    if (!name) { showToast('Rol adı gerekli','error'); return; }
+    if (!editingRole && ['admin','moderator','user','founder'].includes(name.toLowerCase())) { showToast('Bu isim kullanılamaz','error'); return; }
+    const color=document.getElementById('newRoleColor').value;
+    const permissions={};
+    document.querySelectorAll('.new-perm').forEach(cb=>{ if(cb.checked) permissions[cb.value]=true; });
+    if (editingRole) {
+        socket.emit('admin create role',{name:editingRole,permissions,color});
+        showToast('Rol güncellendi','success');
+    } else {
+        socket.emit('admin create role',{name,permissions,color});
+        showToast('Rol oluşturuldu','success');
+    }
+    resetCreateForm();
+}
+
+function deleteRole(name) {
+    if (!confirm(`'${name}' rolünü silmek istediğinizden emin misiniz?\nBu role sahip kullanıcılar yetkilerini kaybedebilir.`)) return;
+    socket.emit('admin delete role', name);
+    showToast(name+' rolü silindi','success');
+}
+
+function checkAllNewPerms(val) { document.querySelectorAll('.new-perm').forEach(cb=>cb.checked=val); }
+
+// ── COUNTS & STATS ────────────────────────────────────────
+function updateCounts() {
+    const counts={};
+    allUsers.forEach(u=>{ (u.roles||['user']).forEach(r=>{ counts[r]=(counts[r]||0)+1; }); });
+    document.getElementById('cnt-hepsi').textContent=allUsers.length;
+    ['admin','moderator','user'].forEach(r=>{ const el=document.getElementById('cnt-'+r); if(el) el.textContent=counts[r]||0; });
+    Object.keys(customRoles).forEach(r=>{ const el=document.getElementById('cnt-'+r); if(el) el.textContent=counts[r]||0; });
+    renderRoleDefs();
+}
+
+function renderStats() {
+    const cards=document.getElementById('statsCards'); if(!cards) return;
+    cards.innerHTML='';
+    const roleMap=[
+        {key:'founder',label:'Kurucu',color:'#ffd700',bg:'#ffd70022'},
+        {key:'admin',label:'Admin',color:'#a78bfa',bg:'#a78bfa22'},
+        {key:'moderator',label:'Moderatör',color:'#34d399',bg:'#34d39922'},
+        ...Object.entries(customRoles).map(([k,v])=>({key:k,label:k,color:v.color||'#6366f1',bg:(v.color||'#6366f1')+'22'})),
+        {key:'user',label:'Kullanıcı',color:'#94a3b8',bg:'#64748b22'},
+    ];
+    roleMap.forEach(({key,label,color,bg})=>{
+        const count=allUsers.filter(u=>(u.roles||['user']).includes(key)).length;
+        const card=document.createElement('div'); card.style.cssText=`background:${bg};border:1px solid ${color}22;border-radius:var(--radius);padding:14px;text-align:center;cursor:pointer`;
+        card.innerHTML=`<div style="font-size:24px;font-weight:700;color:${color}">${count}</div><div style="font-size:12px;color:var(--text-muted);margin-top:3px">${escapeHtml(label)}</div>`;
+        card.onclick=()=>filterByRole(key,document.querySelector(`.role-nav-item[data-role-filter="${key}"]`)||document.createElement('div'));
+        cards.appendChild(card);
+    });
+    // Bar chart
+    const bc=document.getElementById('roleBarChart'); if(!bc) return; bc.innerHTML='';
+    const total=allUsers.length||1;
+    roleMap.forEach(({key,label,color})=>{
+        const count=allUsers.filter(u=>(u.roles||['user']).includes(key)).length;
+        const pct=Math.round(count/total*100);
+        const row=document.createElement('div'); row.style.marginBottom='10px';
+        row.innerHTML=`<div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span>${escapeHtml(label)}</span><span>${count} kişi (${pct}%)</span></div><div style="height:8px;background:var(--surface-3);border-radius:4px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${color};border-radius:4px;transition:width .5s"></div></div>`;
+        bc.appendChild(row);
+    });
+}
+
+// ── MATRIX ────────────────────────────────────────────────
+function renderMatrix() {
+    const table=document.getElementById('matrixTable'); if(!table) return;
+    table.innerHTML='';
+    const roles=[
+        {key:'admin',label:'Admin',color:'#a78bfa'},
+        {key:'moderator',label:'Moderatör',color:'#34d399'},
+        ...Object.entries(customRoles).map(([k,v])=>({key:k,label:k,color:v.color||'#6366f1'})),
+        {key:'user',label:'Kullanıcı',color:'#94a3b8'},
+    ];
+    // Header
+    const thead=document.createElement('thead'), htr=document.createElement('tr');
+    const th0=document.createElement('th'); th0.textContent='Rol'; th0.style.textAlign='left'; htr.appendChild(th0);
+    ALL_PERMS.forEach(p=>{ const th=document.createElement('th'); th.className='perm-col'; th.textContent=PERM_LABELS[p]; htr.appendChild(th); });
+    thead.appendChild(htr); table.appendChild(thead);
+    // Body
+    const tbody=document.createElement('tbody');
+    roles.forEach(({key,label,color})=>{
+        const tr=document.createElement('tr');
+        const td0=document.createElement('td'); td0.className='role-name-cell';
+        td0.innerHTML=`<span style="display:inline-flex;align-items:center;gap:7px"><span style="width:9px;height:9px;border-radius:50%;background:${color};flex-shrink:0;display:inline-block"></span>${escapeHtml(label)}</span>`;
+        tr.appendChild(td0);
+        ALL_PERMS.forEach(p=>{
+            const td=document.createElement('td');
+            let has=false;
+            if (key==='admin') has=true;
+            else if (key==='moderator') has=true; // variable per user, show as partial
+            else if (customRoles[key]?.permissions?.[p]) has=true;
+            td.innerHTML=has?'<i class="fas fa-check matrix-check"></i>':'<i class="fas fa-minus matrix-cross"></i>';
+            if (key==='moderator') td.innerHTML='<i class="fas fa-sliders matrix-check" style="color:var(--warn);font-size:11px" title="Kişiye özel"></i>';
+            tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+}
+
+// ── HISTORY ───────────────────────────────────────────────
+function loadHistory() {
+    socket.emit('admin get logs');
+}
+socket.on('admin log list', (logs) => {
+    const el=document.getElementById('historyList'); if(!el) return;
+    const roleLogs=(logs||[]).filter(l=>l.message&&(l.message.includes('rol')||l.message.includes('yetki')||l.message.includes('admin')||l.message.includes('moderatör')||l.message.includes('güncelledi'))).slice(0,50);
+    if (!roleLogs.length) { el.innerHTML='<div style="text-align:center;color:var(--text-muted);padding:30px;font-size:13px">Rol değişikliği bulunamadı</div>'; return; }
+    el.innerHTML='';
+    roleLogs.forEach(log=>{
+        const item=document.createElement('div'); item.className='history-item';
+        const icon=document.createElement('div'); icon.className='history-icon';
+        const isWarn=log.level==='WARN';
+        icon.style.background=isWarn?'#f59e0b22':'#6366f122'; icon.style.color=isWarn?'#f59e0b':'#818cf8';
+        icon.innerHTML=isWarn?'<i class="fas fa-user-edit"></i>':'<i class="fas fa-info"></i>';
+        const body=document.createElement('div'); body.className='history-body';
+        body.innerHTML=`<span>${escapeHtml(log.message)}</span><div class="history-time">${formatDateShort(log.date||log.timestamp)}</div>`;
+        item.appendChild(icon); item.appendChild(body); el.appendChild(item);
+    });
+});
+
+// ── UTILS ─────────────────────────────────────────────────
+function escapeHtml(s){ if(!s) return ''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+function formatDateShort(d){ try{ const dt=new Date(d); const now=new Date(); const diff=Math.floor((now-dt)/86400000); if(diff===0) return 'Bugün '+dt.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}); if(diff===1) return 'Dün'; return dt.toLocaleDateString('tr-TR'); }catch(e){ return d||''; } }
+
+function showToast(msg,type='info'){
+    const c=document.getElementById('toastContainer');
+    const t=document.createElement('div'); t.className='toast '+type;
+    t.innerHTML=`<i class="fas fa-${type==='success'?'check-circle':'exclamation-circle'}"></i> ${escapeHtml(msg)}`;
+    c.appendChild(t); setTimeout(()=>t.remove(),3000);
+}
+</script>
+</body>
+</html>

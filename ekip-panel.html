@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ekip Paneli</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0d14;--surface:#131720;--surface-2:#1a2030;--surface-3:#212840;
+  --border:#252d42;--text:#e2e8f0;--text-muted:#64748b;
+  --primary:#6366f1;--success:#22c55e;--warn:#f59e0b;--danger:#ef4444;--info:#38bdf8;--gold:#ffd700;
+  --sb:240px;--radius:12px;
+}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);display:flex;height:100vh;overflow:hidden}
+body.glass-mode{background:transparent}
+
+/* SIDEBAR */
+.sidebar{width:var(--sb);min-width:var(--sb);background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+body.glass-mode .sidebar{background:rgba(13,17,32,0.55);backdrop-filter:blur(24px) saturate(1.8);border-right:1px solid rgba(255,255,255,0.07)}
+.sb-profile{padding:16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border)}
+.sb-avatar{width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid var(--primary);flex-shrink:0}
+.sb-avatar-fb{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;flex-shrink:0}
+.sb-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb-role-badge{font-size:9px;font-weight:700;padding:2px 6px;border-radius:20px;display:inline-block;margin-top:2px}
+.badge-founder{background:#ffd70022;color:#ffd700;border:1px solid #ffd70044}
+.badge-admin{background:#ef444422;color:#ef4444;border:1px solid #ef444444}
+.badge-mod{background:#6366f122;color:#818cf8;border:1px solid #6366f144}
+.sb-nav{flex:1;overflow-y:auto;padding:8px 0}
+.sb-nav::-webkit-scrollbar{width:4px}
+.sb-nav::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 16px;cursor:pointer;border-radius:8px;margin:1px 8px;font-size:13px;font-weight:500;color:var(--text-muted);transition:all .15s;position:relative}
+.nav-item:hover{background:var(--surface-2);color:var(--text)}
+.nav-item.active{background:var(--primary)22;color:var(--primary)}
+.nav-icon{width:18px;text-align:center;font-size:13px}
+.nav-badge{margin-left:auto;background:var(--danger);color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:20px;min-width:18px;text-align:center}
+.channel-list{margin:0 8px 4px 32px}
+.ch-item{padding:6px 10px;border-radius:6px;font-size:12px;color:var(--text-muted);cursor:pointer;display:flex;align-items:center;gap:6px;transition:all .15s}
+.ch-item:hover{background:var(--surface-2);color:var(--text)}
+.ch-item.active{color:var(--primary);background:var(--primary)15}
+.ch-dot{width:6px;height:6px;border-radius:50%;background:var(--danger);margin-left:auto;display:none}
+.ch-dot.show{display:block}
+.sb-online{padding:12px 16px;border-top:1px solid var(--border)}
+.sb-online-title{font-size:10px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px}
+.online-member{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:12px}
+.online-dot{width:7px;height:7px;border-radius:50%;background:var(--success);flex-shrink:0}
+.online-avatar{width:24px;height:24px;border-radius:50%;object-fit:cover;flex-shrink:0;border:1.5px solid var(--border)}
+.online-avatar-fb{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0;border:1.5px solid var(--border)}
+.sb-actions{padding:10px 8px;border-top:1px solid var(--border);display:flex;gap:6px}
+.sb-btn{flex:1;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text-muted);font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;transition:all .15s}
+.sb-btn:hover{background:var(--surface-2);color:var(--text)}
+
+/* MAIN */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.section{display:none;flex-direction:column;height:100%;overflow:hidden}
+.section.active{display:flex}
+.sec-header{padding:18px 24px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;flex-shrink:0}
+.sec-title{font-size:18px;font-weight:700}
+.sec-sub{font-size:13px;color:var(--text-muted);margin-left:auto}
+.sec-body{flex:1;overflow-y:auto;padding:20px 24px}
+.sec-body::-webkit-scrollbar{width:6px}
+.sec-body::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+
+/* CARDS */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:14px;margin-bottom:20px}
+.stat-card{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius);padding:16px;display:flex;align-items:center;gap:12px}
+body.glass-mode .stat-card{background:rgba(255,255,255,0.05);backdrop-filter:blur(12px)}
+.stat-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.stat-info h3{font-size:22px;font-weight:700}
+.stat-info p{font-size:11px;color:var(--text-muted);margin-top:2px}
+.card{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius);padding:16px}
+body.glass-mode .card{background:rgba(255,255,255,0.05);backdrop-filter:blur(12px)}
+
+/* FORMS */
+input,textarea,select{background:var(--surface-3);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:inherit;font-size:13px;padding:9px 12px;width:100%;outline:none;transition:border .15s}
+input:focus,textarea:focus,select:focus{border-color:var(--primary)}
+textarea{resize:vertical;min-height:70px}
+.btn{padding:9px 18px;border-radius:8px;border:none;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:7px}
+.btn-primary{background:var(--primary);color:#fff}.btn-primary:hover{background:#5254cc}
+.btn-success{background:var(--success);color:#fff}.btn-success:hover{background:#16a34a}
+.btn-danger{background:var(--danger);color:#fff}.btn-danger:hover{background:#dc2626}
+.btn-ghost{background:transparent;color:var(--text-muted);border:1px solid var(--border)}.btn-ghost:hover{background:var(--surface-3);color:var(--text)}
+.btn-sm{padding:6px 12px;font-size:12px}
+.form-row{display:grid;gap:10px;margin-bottom:10px}
+.form-2{grid-template-columns:1fr 1fr}
+label{font-size:12px;font-weight:600;color:var(--text-muted);display:block;margin-bottom:4px}
+
+/* CHAT */
+.chat-wrap{display:flex;flex-direction:column;height:100%}
+.channel-tabs{display:flex;gap:2px;padding:10px 20px 0;border-bottom:1px solid var(--border);flex-shrink:0}
+.ch-tab{padding:8px 14px;border-radius:8px 8px 0 0;font-size:13px;font-weight:500;cursor:pointer;color:var(--text-muted);border:1px solid transparent;border-bottom:none;transition:all .15s;display:flex;align-items:center;gap:6px}
+.ch-tab:hover{color:var(--text);background:var(--surface-2)}
+.ch-tab.active{color:var(--primary);background:var(--surface-2);border-color:var(--border)}
+.ch-tab .unread-dot{width:6px;height:6px;border-radius:50%;background:var(--danger)}
+.messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:2px}
+.messages::-webkit-scrollbar{width:5px}
+.messages::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+.date-sep{text-align:center;font-size:11px;color:var(--text-muted);padding:10px 0;display:flex;align-items:center;gap:8px}
+.date-sep::before,.date-sep::after{content:'';flex:1;height:1px;background:var(--border)}
+.msg-row{display:flex;gap:10px;padding:4px;border-radius:8px;transition:background .1s;position:relative}
+.msg-row:hover{background:var(--surface-2)}
+.msg-row:hover .msg-actions{display:flex}
+.msg-avatar{width:34px;height:34px;border-radius:50%;flex-shrink:0;object-fit:cover}
+.msg-body{flex:1;min-width:0}
+.msg-header{display:flex;align-items:baseline;gap:8px;margin-bottom:3px}
+.msg-name{font-size:13px;font-weight:600}
+.msg-time{font-size:11px;color:var(--text-muted)}
+.role-f{color:var(--gold)}.role-a{color:#f87171}.role-m{color:#818cf8}
+.msg-text{font-size:13px;line-height:1.55;word-break:break-word}
+.msg-text .mention{color:var(--primary);font-weight:600;background:var(--primary)20;padding:0 3px;border-radius:3px}
+.msg-text mark{background:var(--warn)40;color:var(--warn);border-radius:2px}
+.msg-img{max-width:320px;max-height:240px;border-radius:8px;margin-top:6px;cursor:pointer;object-fit:cover;display:block}
+.msg-reactions{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.reaction-pill{padding:3px 8px;border-radius:20px;background:var(--surface-3);border:1px solid var(--border);font-size:12px;cursor:pointer;transition:all .15s;user-select:none}
+.reaction-pill:hover{border-color:var(--primary)}
+.reaction-pill.mine{background:var(--primary)25;border-color:var(--primary)}
+.msg-actions{display:none;position:absolute;right:8px;top:4px;gap:4px;background:var(--surface-3);border:1px solid var(--border);border-radius:8px;padding:3px;z-index:10}
+.msg-act-btn{width:26px;height:26px;border-radius:5px;border:none;background:transparent;color:var(--text-muted);cursor:pointer;font-size:11px;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.msg-act-btn:hover{background:var(--surface-2);color:var(--text)}
+.msg-act-btn.danger:hover{color:var(--danger)}
+.emoji-react-bar{display:flex;gap:2px;padding:2px}
+.emoji-react-btn{font-size:14px;cursor:pointer;padding:2px 4px;border-radius:4px;transition:background .1s;line-height:1}
+.emoji-react-btn:hover{background:var(--surface-2)}
+.chat-search-bar{padding:8px 16px;display:none;gap:8px;align-items:center;border-bottom:1px solid var(--border);flex-shrink:0}
+.chat-search-bar.visible{display:flex}
+.search-wrap{flex:1;position:relative}
+.search-wrap input{padding-left:32px}
+.search-wrap .si{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:12px}
+.chat-input-area{padding:12px 16px;border-top:1px solid var(--border);flex-shrink:0;position:relative}
+.chat-input-wrap{background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:4px 8px;transition:border .15s}
+.chat-input-wrap:focus-within{border-color:var(--primary)}
+.chat-toolbar-row{display:flex;align-items:center;gap:4px;padding:4px 4px 0}
+.ci-btn{width:30px;height:30px;border-radius:6px;border:none;background:transparent;color:var(--text-muted);cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.ci-btn:hover{background:var(--surface-3);color:var(--text)}
+#chatInput{border:none;background:transparent;resize:none;min-height:38px;max-height:120px;padding:6px 4px;font-size:13px;overflow-y:auto;width:100%}
+.chat-bottom{display:flex;align-items:center;justify-content:space-between;padding:4px 4px 2px}
+.char-count{font-size:11px;color:var(--text-muted)}
+.img-preview-wrap{position:relative;display:inline-block;margin:6px 4px 2px}
+.img-preview-wrap img{max-height:80px;border-radius:6px;display:block}
+.remove-img{position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;background:var(--danger);border:none;color:#fff;font-size:9px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.emoji-picker{position:absolute;bottom:64px;left:12px;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:10px;display:none;z-index:100;box-shadow:0 8px 32px rgba(0,0,0,.4)}
+.emoji-picker.open{display:block}
+.emoji-grid{display:grid;grid-template-columns:repeat(8,32px);gap:2px}
+.e-btn{width:32px;height:32px;border:none;background:transparent;font-size:18px;cursor:pointer;border-radius:5px;transition:background .1s}
+.e-btn:hover{background:var(--surface-3)}
+
+/* POLLS */
+.poll-card{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:12px}
+body.glass-mode .poll-card{background:rgba(255,255,255,0.05);backdrop-filter:blur(12px)}
+.poll-q{font-size:14px;font-weight:600;margin-bottom:12px}
+.poll-opt-bar{background:var(--surface-3);border:1px solid var(--border);border-radius:8px;padding:10px 12px;position:relative;overflow:hidden;transition:all .15s;margin-bottom:7px;cursor:pointer}
+.poll-opt-bar:hover{border-color:var(--primary)}
+.poll-opt-bar.voted{border-color:var(--primary);background:var(--primary)10}
+.poll-opt-fill{position:absolute;left:0;top:0;height:100%;background:var(--primary)20;transition:width .5s;pointer-events:none}
+.poll-opt-text{position:relative;display:flex;justify-content:space-between;font-size:13px}
+.poll-meta{font-size:11px;color:var(--text-muted);display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.poll-closed-badge{background:var(--surface-3);color:var(--text-muted);font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;margin-left:auto}
+
+/* NEWS */
+.news-card{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:10px;position:relative}
+body.glass-mode .news-card{background:rgba(255,255,255,0.05);backdrop-filter:blur(12px)}
+.news-card.pinned{border-color:var(--warn)66;background:var(--warn)06}
+.news-type{font-size:10px;font-weight:700;padding:3px 8px;border-radius:20px;display:inline-block;margin-bottom:8px}
+.type-Güncelleme{background:#6366f122;color:#818cf8;border:1px solid #6366f144}
+.type-Duyuru{background:#f59e0b22;color:#f59e0b;border:1px solid #f59e0b44}
+.type-Kritik{background:#ef444422;color:#ef4444;border:1px solid #ef444444}
+.type-Bilgi{background:#38bdf822;color:#38bdf8;border:1px solid #38bdf844}
+.news-title{font-size:14px;font-weight:600;margin-bottom:6px;display:flex;align-items:center;gap:8px}
+.news-content{font-size:13px;color:var(--text-muted);line-height:1.55;margin-bottom:10px;white-space:pre-wrap}
+.news-footer{font-size:11px;color:var(--text-muted);display:flex;align-items:center;gap:10px}
+.news-actions{position:absolute;top:12px;right:12px;display:flex;gap:4px}
+
+/* TODOS */
+.todo-filters{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.filter-btn{padding:6px 14px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--text-muted);font-size:12px;cursor:pointer;font-family:inherit;transition:all .15s}
+.filter-btn:hover{border-color:var(--primary);color:var(--primary)}
+.filter-btn.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+.todo-card{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:8px;cursor:pointer;transition:all .15s}
+body.glass-mode .todo-card{background:rgba(255,255,255,0.05);backdrop-filter:blur(12px)}
+.todo-card:hover{border-color:var(--primary);transform:translateY(-1px)}
+.todo-header{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.priority-badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px}
+.p-Düşük{background:#22c55e22;color:#22c55e;border:1px solid #22c55e44}
+.p-Orta{background:#38bdf822;color:#38bdf8;border:1px solid #38bdf844}
+.p-Yüksek{background:#f59e0b22;color:#f59e0b;border:1px solid #f59e0b44}
+.p-Kritik{background:#ef444422;color:#ef4444;border:1px solid #ef444444}
+.status-badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;margin-left:auto}
+.s-Bekliyor{background:#64748b22;color:#94a3b8;border:1px solid #64748b44}
+.s-Devam{background:#38bdf822;color:#38bdf8;border:1px solid #38bdf844}
+.s-Tamamlandı{background:#22c55e22;color:#22c55e;border:1px solid #22c55e44}
+.todo-title{font-size:13px;font-weight:600;margin-bottom:4px}
+.todo-meta{font-size:11px;color:var(--text-muted);display:flex;gap:10px;flex-wrap:wrap}
+.todo-due-overdue{color:var(--danger)!important}
+.progress-bar{height:5px;background:var(--surface-3);border-radius:4px;overflow:hidden;margin:10px 0 6px}
+.progress-fill{height:100%;background:var(--primary);border-radius:4px;transition:width .4s}
+
+/* CALENDAR */
+.calendar-nav{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.cal-month{font-size:16px;font-weight:700;flex:1;text-align:center}
+.cal-nav-btn{width:34px;height:34px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text-muted);cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.cal-nav-btn:hover{background:var(--surface-2);color:var(--text)}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:16px}
+.cal-day-header{text-align:center;font-size:11px;font-weight:700;color:var(--text-muted);padding:6px 0}
+.cal-day{min-height:54px;border-radius:8px;border:1px solid transparent;padding:5px;cursor:pointer;transition:all .15s}
+.cal-day:hover{background:var(--surface-2);border-color:var(--border)}
+.cal-day.today{border-color:var(--primary)}
+.cal-day.other-month .cal-day-num{color:var(--text-muted);opacity:.35}
+.cal-day-num{font-size:12px;font-weight:600;margin-bottom:4px}
+.cal-dots{display:flex;flex-wrap:wrap;gap:2px}
+.cal-dot{width:6px;height:6px;border-radius:50%}
+.c-Kritik{background:var(--danger)}.c-Yüksek{background:var(--warn)}.c-Orta{background:var(--info)}.c-Düşük{background:var(--success)}
+.cal-selected-todos{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius);padding:14px}
+
+/* STATS */
+.stats-table{width:100%;border-collapse:collapse;font-size:13px}
+.stats-table th{text-align:left;padding:8px 12px;font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border)}
+.stats-table td{padding:10px 12px;border-bottom:1px solid var(--border)10}
+.stats-table tr:hover td{background:var(--surface-3)50}
+.ch-bar-row{margin-bottom:12px}
+.ch-bar-label{display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px}
+.ch-bar-track{height:8px;background:var(--surface-3);border-radius:4px;overflow:hidden}
+.ch-bar-fill{height:100%;border-radius:4px;background:var(--primary);transition:width .6s}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(4px);z-index:200;display:none;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;width:100%;max-width:580px;max-height:88vh;display:flex;flex-direction:column;overflow:hidden}
+.modal-header{padding:18px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.modal-title{font-size:16px;font-weight:700;flex:1}
+.modal-close{width:30px;height:30px;border-radius:8px;border:none;background:transparent;color:var(--text-muted);cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.modal-close:hover{background:var(--surface-2);color:var(--text)}
+.modal-body{flex:1;overflow-y:auto;padding:20px}
+.modal-body::-webkit-scrollbar{width:5px}
+.modal-body::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+.modal-footer{padding:14px 20px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end}
+.todo-detail-meta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.todo-detail-desc{background:var(--surface-2);border-radius:8px;padding:12px;font-size:13px;color:var(--text-muted);line-height:1.6;margin-bottom:16px;white-space:pre-wrap}
+.comments-section h4{font-size:13px;font-weight:700;color:var(--text-muted);margin-bottom:10px}
+.comment-row{display:flex;gap:8px;margin-bottom:10px}
+.comment-avatar{width:28px;height:28px;border-radius:50%;flex-shrink:0}
+.comment-body{flex:1;background:var(--surface-2);border-radius:8px;padding:8px 12px}
+.comment-name{font-size:12px;font-weight:600;margin-bottom:3px}
+.comment-text{font-size:12px;color:var(--text-muted);line-height:1.5}
+.comment-time{font-size:10px;color:var(--text-muted);margin-top:4px}
+.comment-input-row{display:flex;gap:8px;margin-top:12px}
+
+/* SETTINGS */
+.settings-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border)}
+.settings-row:last-child{border-bottom:none}
+.settings-label{font-size:13px;font-weight:500}
+.settings-desc{font-size:11px;color:var(--text-muted);margin-top:2px}
+.toggle-wrap{width:42px;height:24px;border-radius:20px;background:var(--surface-3);border:1px solid var(--border);cursor:pointer;position:relative;transition:background .2s;flex-shrink:0}
+.toggle-wrap.on{background:var(--primary)}
+.toggle-knob{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .2s}
+.toggle-wrap.on .toggle-knob{left:20px}
+
+/* TOAST */
+.toast-container{position:fixed;top:20px;right:20px;z-index:999;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.toast{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:10px 16px;font-size:13px;display:flex;align-items:center;gap:8px;pointer-events:all;animation:slideIn .25s ease;box-shadow:0 4px 16px rgba(0,0,0,.3)}
+.toast.success{border-color:var(--success);color:var(--success)}
+.toast.error{border-color:var(--danger);color:var(--danger)}
+.toast.info{border-color:var(--info);color:var(--info)}
+@keyframes slideIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+.lightbox{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:300;display:none;align-items:center;justify-content:center;cursor:zoom-out}
+.lightbox.open{display:flex}
+.lightbox img{max-width:90vw;max-height:90vh;border-radius:8px;object-fit:contain}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="sb-profile">
+    <div id="sbAvatarWrap"></div>
+    <div style="min-width:0">
+      <div class="sb-name" id="sbName">Yükleniyor...</div>
+      <span class="sb-role-badge" id="sbRoleBadge">...</span>
+    </div>
+  </div>
+  <div class="sb-nav" id="sbNav">
+    <div class="nav-item active" data-sec="overview"><span class="nav-icon"><i class="fas fa-home"></i></span>Genel Bakış</div>
+    <div class="nav-item" data-sec="chat"><span class="nav-icon"><i class="fas fa-comments"></i></span>Sohbet<span class="nav-badge" id="chatBadge" style="display:none">0</span></div>
+    <div class="channel-list">
+      <div class="ch-item active" data-ch="genel"><i class="fas fa-hashtag" style="font-size:10px"></i>genel<span class="ch-dot" id="dot-genel"></span></div>
+      <div class="ch-item" data-ch="duyuru"><i class="fas fa-bullhorn" style="font-size:10px"></i>duyuru<span class="ch-dot" id="dot-duyuru"></span></div>
+      <div class="ch-item" data-ch="teknik"><i class="fas fa-wrench" style="font-size:10px"></i>teknik<span class="ch-dot" id="dot-teknik"></span></div>
+    </div>
+    <div class="nav-item" data-sec="polls"><span class="nav-icon"><i class="fas fa-poll"></i></span>Anketler<span class="nav-badge" id="pollBadge" style="display:none">0</span></div>
+    <div class="nav-item" data-sec="news"><span class="nav-icon"><i class="fas fa-newspaper"></i></span>Yenilikler</div>
+    <div class="nav-item" data-sec="todos"><span class="nav-icon"><i class="fas fa-tasks"></i></span>Yapılacaklar</div>
+    <div class="nav-item" data-sec="calendar"><span class="nav-icon"><i class="fas fa-calendar-alt"></i></span>Takvim</div>
+    <div class="nav-item" data-sec="stats"><span class="nav-icon"><i class="fas fa-chart-bar"></i></span>İstatistikler</div>
+  </div>
+  <div class="sb-online">
+    <div class="sb-online-title">Çevrimiçi — <span id="onlineCount">0</span></div>
+    <div id="onlineList"></div>
+  </div>
+  <div class="sb-actions">
+    <button class="sb-btn" onclick="openSettings()"><i class="fas fa-cog"></i> Ayarlar</button>
+    <button class="sb-btn" onclick="goBack()"><i class="fas fa-arrow-left"></i> Geri</button>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- GENEL BAKIŞ -->
+  <div class="section active" id="sec-overview">
+    <div class="sec-header">
+      <i class="fas fa-home" style="color:var(--primary)"></i>
+      <span class="sec-title">Genel Bakış</span>
+      <span class="sec-sub" id="overviewDate"></span>
+    </div>
+    <div class="sec-body">
+      <div class="stat-grid">
+        <div class="stat-card"><div class="stat-icon" style="background:#6366f122;color:var(--primary)"><i class="fas fa-comments"></i></div><div class="stat-info"><h3 id="ov-msgs">0</h3><p>Toplam Mesaj</p></div></div>
+        <div class="stat-card"><div class="stat-icon" style="background:#22c55e22;color:var(--success)"><i class="fas fa-check-circle"></i></div><div class="stat-info"><h3 id="ov-done">0</h3><p>Tamamlanan</p></div></div>
+        <div class="stat-card"><div class="stat-icon" style="background:#f59e0b22;color:var(--warn)"><i class="fas fa-tasks"></i></div><div class="stat-info"><h3 id="ov-todos">0</h3><p>Toplam Görev</p></div></div>
+        <div class="stat-card"><div class="stat-icon" style="background:#38bdf822;color:var(--info)"><i class="fas fa-poll"></i></div><div class="stat-info"><h3 id="ov-polls">0</h3><p>Aktif Anket</p></div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+        <div class="card"><div style="font-size:12px;font-weight:700;color:var(--text-muted);margin-bottom:12px;text-transform:uppercase;letter-spacing:.6px">SON YENİLİKLER</div><div id="ovNewsList"></div></div>
+        <div class="card"><div style="font-size:12px;font-weight:700;color:var(--text-muted);margin-bottom:12px;text-transform:uppercase;letter-spacing:.6px">KRİTİK GÖREVLER</div><div id="ovTodoList"></div></div>
+      </div>
+      <div class="card">
+        <div style="font-size:12px;font-weight:700;color:var(--text-muted);margin-bottom:10px;text-transform:uppercase;letter-spacing:.6px">GÖREV İLERLEMESİ</div>
+        <div class="progress-bar"><div class="progress-fill" id="ovProgress" style="width:0%"></div></div>
+        <div style="font-size:12px;color:var(--text-muted)" id="ovProgressLabel">0 / 0 tamamlandı</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SOHBET -->
+  <div class="section" id="sec-chat">
+    <div class="chat-wrap">
+      <div class="sec-header" style="padding:14px 20px">
+        <i class="fas fa-comments" style="color:var(--primary)"></i>
+        <span class="sec-title" id="chatTitle">Sohbet — #genel</span>
+        <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+          <button class="btn btn-ghost btn-sm" onclick="toggleSearch()"><i class="fas fa-search"></i></button>
+          <span style="font-size:12px;color:var(--text-muted)"><i class="fas fa-users"></i> <span id="chatOnlineCount">0</span></span>
+        </div>
+      </div>
+      <div class="channel-tabs" id="channelTabs">
+        <div class="ch-tab active" data-ch="genel"><i class="fas fa-hashtag" style="font-size:11px"></i>genel</div>
+        <div class="ch-tab" data-ch="duyuru"><i class="fas fa-bullhorn" style="font-size:11px"></i>duyuru</div>
+        <div class="ch-tab" data-ch="teknik"><i class="fas fa-wrench" style="font-size:11px"></i>teknik</div>
+      </div>
+      <div class="chat-search-bar" id="searchBar">
+        <div class="search-wrap" style="flex:1">
+          <i class="fas fa-search si"></i>
+          <input type="text" id="searchInput" placeholder="Mesajlarda ara..." oninput="onSearchInput()">
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="toggleSearch()"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="messages" id="messages"></div>
+      <div class="chat-input-area">
+        <div id="imgPreviewArea"></div>
+        <div class="chat-input-wrap">
+          <div class="chat-toolbar-row">
+            <button class="ci-btn" onclick="toggleEmoji()" title="Emoji"><i class="fas fa-smile"></i></button>
+            <button class="ci-btn" onclick="document.getElementById('imgUploadInput').click()" title="Resim gönder"><i class="fas fa-image"></i></button>
+            <input type="file" id="imgUploadInput" accept="image/*" style="display:none" onchange="onImgFile(event)">
+          </div>
+          <textarea id="chatInput" placeholder="Mesaj yaz... (@kullanici için @ kullan)" onkeydown="onChatKey(event)" oninput="onChatInput()" maxlength="500"></textarea>
+          <div class="chat-bottom">
+            <span class="char-count" id="charCount">0/500</span>
+            <button class="btn btn-primary btn-sm" onclick="sendMessage()"><i class="fas fa-paper-plane"></i> Gönder</button>
+          </div>
+        </div>
+        <div class="emoji-picker" id="emojiPicker"><div class="emoji-grid" id="emojiGrid"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ANKETLER -->
+  <div class="section" id="sec-polls">
+    <div class="sec-header">
+      <i class="fas fa-poll" style="color:var(--primary)"></i>
+      <span class="sec-title">Anketler</span>
+    </div>
+    <div class="sec-body">
+      <div class="card" id="createPollCard" style="margin-bottom:16px;display:none">
+        <div style="font-size:14px;font-weight:700;margin-bottom:12px">Yeni Anket Oluştur</div>
+        <div style="margin-bottom:10px"><label>Soru</label><input type="text" id="pollQuestion" placeholder="Anket sorusu..." maxlength="200"></div>
+        <label>Seçenekler</label>
+        <div id="pollOptionInputs" style="margin-top:6px">
+          <input type="text" class="poll-opt-input" placeholder="Seçenek 1" maxlength="100" style="margin-bottom:6px">
+          <input type="text" class="poll-opt-input" placeholder="Seçenek 2" maxlength="100" style="margin-bottom:6px">
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button class="btn btn-ghost btn-sm" onclick="addPollOption()"><i class="fas fa-plus"></i> Seçenek</button>
+          <button class="btn btn-primary btn-sm" onclick="submitPoll()"><i class="fas fa-check"></i> Oluştur</button>
+          <button class="btn btn-ghost btn-sm" onclick="hidePollCreate()">İptal</button>
+        </div>
+      </div>
+      <div id="pollCreateBtn" style="margin-bottom:16px;display:none">
+        <button class="btn btn-primary btn-sm" onclick="showCreatePoll()"><i class="fas fa-plus"></i> Anket Oluştur</button>
+      </div>
+      <div id="pollsList"><div style="text-align:center;color:var(--text-muted);padding:40px;font-size:13px"><i class="fas fa-poll" style="font-size:32px;margin-bottom:8px;display:block;opacity:.3"></i>Henüz anket yok</div></div>
+    </div>
+  </div>
+
+  <!-- YENİLİKLER -->
+  <div class="section" id="sec-news">
+    <div class="sec-header">
+      <i class="fas fa-newspaper" style="color:var(--primary)"></i>
+      <span class="sec-title">Yenilikler</span>
+    </div>
+    <div class="sec-body">
+      <div class="card" id="addNewsCard" style="display:none;margin-bottom:16px">
+        <div style="font-size:14px;font-weight:700;margin-bottom:12px">Yeni Yenilik Ekle</div>
+        <div class="form-row form-2">
+          <div><label>Başlık</label><input type="text" id="newsTitle" maxlength="100" placeholder="Başlık..."></div>
+          <div><label>Tip</label><select id="newsType"><option>Güncelleme</option><option>Duyuru</option><option>Kritik</option><option>Bilgi</option></select></div>
+        </div>
+        <div><label>İçerik</label><textarea id="newsContent" maxlength="1000" placeholder="İçerik..."></textarea></div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button class="btn btn-primary btn-sm" onclick="submitNews()"><i class="fas fa-plus"></i> Ekle</button>
+          <button class="btn btn-ghost btn-sm" onclick="hideAddNews()">İptal</button>
+        </div>
+      </div>
+      <div id="addNewsBtnWrap" style="margin-bottom:16px;display:none">
+        <button class="btn btn-primary btn-sm" onclick="showAddNews()"><i class="fas fa-plus"></i> Yenilik Ekle</button>
+      </div>
+      <div id="newsList"></div>
+    </div>
+  </div>
+
+  <!-- YAPILACAKLAR -->
+  <div class="section" id="sec-todos">
+    <div class="sec-header">
+      <i class="fas fa-tasks" style="color:var(--primary)"></i>
+      <span class="sec-title">Yapılacaklar</span>
+      <span class="sec-sub" id="todoProgress">0/0 tamamlandı</span>
+    </div>
+    <div class="sec-body">
+      <div class="progress-bar" style="margin-top:0"><div class="progress-fill" id="todoProgressBar" style="width:0%"></div></div>
+      <div class="card" id="addTodoCard" style="display:none;margin:14px 0">
+        <div style="font-size:14px;font-weight:700;margin-bottom:12px">Yeni Görev Ekle</div>
+        <div class="form-row form-2">
+          <div><label>Başlık</label><input type="text" id="todoTitle" maxlength="100" placeholder="Görev başlığı..."></div>
+          <div><label>Öncelik</label><select id="todoPriority"><option>Düşük</option><option selected>Orta</option><option>Yüksek</option><option>Kritik</option></select></div>
+        </div>
+        <div class="form-row form-2">
+          <div><label>Atanan Kişi</label><input type="text" id="todoAssigned" placeholder="@kullanıcı..."></div>
+          <div><label>Son Tarih</label><input type="date" id="todoDueDate"></div>
+        </div>
+        <div><label>Açıklama</label><textarea id="todoDesc" style="min-height:55px" placeholder="Açıklama (isteğe bağlı)..."></textarea></div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button class="btn btn-primary btn-sm" onclick="submitTodo()"><i class="fas fa-plus"></i> Ekle</button>
+          <button class="btn btn-ghost btn-sm" onclick="hideAddTodo()">İptal</button>
+        </div>
+      </div>
+      <div id="addTodoBtnWrap" style="margin:10px 0 14px">
+        <button class="btn btn-primary btn-sm" onclick="showAddTodo()"><i class="fas fa-plus"></i> Görev Ekle</button>
+      </div>
+      <div class="todo-filters">
+        <button class="filter-btn active" onclick="filterTodos('hepsi',this)">Hepsi</button>
+        <button class="filter-btn" onclick="filterTodos('Bekliyor',this)">Bekliyor</button>
+        <button class="filter-btn" onclick="filterTodos('Devam Ediyor',this)">Devam Ediyor</button>
+        <button class="filter-btn" onclick="filterTodos('Tamamlandı',this)">Tamamlandı</button>
+        <button class="filter-btn" onclick="filterTodos('Kritik',this)">Kritik</button>
+      </div>
+      <div id="todoList"></div>
+    </div>
+  </div>
+
+  <!-- TAKVİM -->
+  <div class="section" id="sec-calendar">
+    <div class="sec-header">
+      <i class="fas fa-calendar-alt" style="color:var(--primary)"></i>
+      <span class="sec-title">Takvim</span>
+    </div>
+    <div class="sec-body">
+      <div style="max-width:640px;margin:0 auto">
+        <div class="calendar-nav">
+          <button class="cal-nav-btn" onclick="calNav(-1)"><i class="fas fa-chevron-left"></i></button>
+          <div class="cal-month" id="calMonthLabel"></div>
+          <button class="cal-nav-btn" onclick="calNav(1)"><i class="fas fa-chevron-right"></i></button>
+        </div>
+        <div class="calendar-grid" id="calGrid"></div>
+        <div class="cal-selected-todos" id="calSelectedTodos" style="display:none">
+          <div style="font-size:13px;font-weight:700;margin-bottom:10px;color:var(--text-muted)" id="calSelectedDate"></div>
+          <div id="calTodoItems"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- İSTATİSTİKLER -->
+  <div class="section" id="sec-stats">
+    <div class="sec-header">
+      <i class="fas fa-chart-bar" style="color:var(--primary)"></i>
+      <span class="sec-title">İstatistikler</span>
+      <button class="btn btn-ghost btn-sm" style="margin-left:auto" onclick="loadStats()"><i class="fas fa-sync"></i> Yenile</button>
+    </div>
+    <div class="sec-body">
+      <div class="stat-grid" style="margin-bottom:20px">
+        <div class="stat-card"><div class="stat-icon" style="background:#6366f122;color:var(--primary)"><i class="fas fa-comments"></i></div><div class="stat-info"><h3 id="st-msgs">0</h3><p>Toplam Mesaj</p></div></div>
+        <div class="stat-card"><div class="stat-icon" style="background:#22c55e22;color:var(--success)"><i class="fas fa-check"></i></div><div class="stat-info"><h3 id="st-done">0</h3><p>Tamamlanan</p></div></div>
+        <div class="stat-card"><div class="stat-icon" style="background:#f59e0b22;color:var(--warn)"><i class="fas fa-tasks"></i></div><div class="stat-info"><h3 id="st-todos">0</h3><p>Toplam Görev</p></div></div>
+        <div class="stat-card"><div class="stat-icon" style="background:#38bdf822;color:var(--info)"><i class="fas fa-newspaper"></i></div><div class="stat-info"><h3 id="st-news">0</h3><p>Yenilik</p></div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div class="card"><div style="font-size:12px;font-weight:700;color:var(--text-muted);margin-bottom:14px;text-transform:uppercase;letter-spacing:.5px">KANAL DAĞILIMI</div><div id="chBars"></div></div>
+        <div class="card"><div style="font-size:12px;font-weight:700;color:var(--text-muted);margin-bottom:14px;text-transform:uppercase;letter-spacing:.5px">EKİP TABLOSU</div><table class="stats-table"><thead><tr><th>Üye</th><th>Mesaj</th><th>Görev</th><th>Tamam</th></tr></thead><tbody id="statsTableBody"></tbody></table></div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- TODO DETAIL MODAL -->
+<div class="modal-overlay" id="todoModal" onclick="closeTodoModal(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="tdModalTitle">Görev Detayı</div>
+      <button class="modal-close" onclick="closeTodoModalDirect()"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="todo-detail-meta" id="tdModalMeta"></div>
+      <div class="todo-detail-desc" id="tdModalDesc" style="display:none"></div>
+      <div style="margin-bottom:16px"><label>Durum Değiştir</label><select id="tdModalStatus" onchange="changeTodoStatus()"><option value="Bekliyor">Bekliyor</option><option value="Devam Ediyor">Devam Ediyor</option><option value="Tamamlandı">Tamamlandı</option></select></div>
+      <div class="comments-section">
+        <h4><i class="fas fa-comments" style="margin-right:6px"></i>Yorumlar (<span id="tdCommentCount">0</span>)</h4>
+        <div id="tdCommentsList"></div>
+        <div class="comment-input-row">
+          <input type="text" id="tdCommentInput" placeholder="Yorum ekle..." onkeydown="if(event.key==='Enter')addTodoComment()" style="flex:1">
+          <button class="btn btn-primary btn-sm" onclick="addTodoComment()"><i class="fas fa-paper-plane"></i></button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-danger btn-sm" id="tdDeleteBtn" onclick="deleteTodoFromModal()"><i class="fas fa-trash"></i> Sil</button>
+      <button class="btn btn-ghost btn-sm" onclick="closeTodoModalDirect()">Kapat</button>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-overlay" id="settingsModal" onclick="closeSettings(event)">
+  <div class="modal" style="max-width:460px">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-cog" style="margin-right:8px;color:var(--primary)"></i>Panel Ayarları</div>
+      <button class="modal-close" onclick="closeSettingsDirect()"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="settings-row">
+        <div><div class="settings-label">Liquid Glass Modu</div><div class="settings-desc">Transparan arka plan efekti</div></div>
+        <div class="toggle-wrap" id="glassToggle" onclick="toggleGlass()"><div class="toggle-knob"></div></div>
+      </div>
+      <div class="settings-row">
+        <div style="flex:1">
+          <div class="settings-label">Arka Plan Görseli</div>
+          <input type="text" id="wallpaperUrl" placeholder="Görsel URL..." style="margin-top:8px">
+          <div style="display:flex;gap:6px;margin-top:6px">
+            <button class="btn btn-ghost btn-sm" onclick="document.getElementById('wallpaperFile').click()"><i class="fas fa-upload"></i> Dosya</button>
+            <input type="file" id="wallpaperFile" accept="image/*" style="display:none" onchange="onWallpaperFile(event)">
+            <button class="btn btn-primary btn-sm" onclick="applyWallpaperFromUrl()"><i class="fas fa-check"></i> Uygula</button>
+            <button class="btn btn-ghost btn-sm" onclick="removeWallpaper()"><i class="fas fa-times"></i></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LIGHTBOX -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox()"><img id="lightboxImg" src=""></div>
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const FOUNDERS = ['Arda Turan Özdemir','Sohbett Edelimm'];
+const EMOJIS = ['😀','😂','🤣','😊','😍','🥰','😎','🤩','😅','😆','🤔','🤗','😏','😮','😢','😭','😡','🔥','❤️','💛','💚','💙','💜','🎉','🎊','👍','👎','👏','🙌','🤝','💪','🙏','✅','❌','⭐','🚀','💡','📝','🔧','🎯'];
+const GLASS_KEY = 'ekip_glass', WP_KEY = 'ekip_wallpaper';
+const params = new URLSearchParams(location.search);
+const currentUsername = params.get('username') || '';
+let socket = io();
+let myRole = '';
+let currentChannel = 'genel';
+let channelMessages = { genel:[], duyuru:[], teknik:[] };
+let unreadChannels = { genel:0, duyuru:0, teknik:0 };
+let allTodos = [];
+let activeTodoId = null;
+let calYear = new Date().getFullYear(), calMonth = new Date().getMonth();
+let pendingImg = null, searchMode = false, mentionCount = 0;
+
+// SOCKET
+socket.on('connect', () => {
+    socket.emit('join', currentUsername);
+    setTimeout(() => {
+        socket.emit('staff get role');
+        ['genel','duyuru','teknik'].forEach(ch => socket.emit('staff get chat history', { channel: ch }));
+        socket.emit('staff get news');
+        socket.emit('staff get todos');
+        socket.emit('staff get polls');
+        socket.emit('staff get online members');
+        socket.emit('staff get stats');
+    }, 400);
+});
+
+socket.on('staff role info', ({ role }) => {
+    myRole = role;
+    loadSidebarProfile();
+    updateRoleUI();
+});
+
+socket.on('staff chat history', ({ channel, messages }) => {
+    channelMessages[channel] = messages || [];
+    if (channel === currentChannel) renderMessages();
+    updateChannelDots();
+});
+
+socket.on('staff chat message', (msg) => {
+    const ch = msg.channel || 'genel';
+    if (!channelMessages[ch]) channelMessages[ch] = [];
+    channelMessages[ch].push(msg);
+    if (channelMessages[ch].length > 150) channelMessages[ch].shift();
+    if (ch === currentChannel) { appendMessage(msg); if (searchMode) applySearch(); }
+    else { unreadChannels[ch] = (unreadChannels[ch]||0)+1; updateChannelDots(); }
+});
+
+socket.on('staff chat message deleted', ({ id, channel }) => {
+    const ch = channel||'genel';
+    channelMessages[ch] = channelMessages[ch].filter(m => m.id !== id);
+    if (ch === currentChannel) { const el = document.getElementById('msg-'+id); if(el) el.remove(); }
+});
+
+socket.on('staff message reaction', ({ msgId, channel, reactions }) => {
+    const ch = channel||'genel';
+    const msg = (channelMessages[ch]||[]).find(m => m.id === msgId);
+    if (msg) msg.reactions = reactions;
+    if (ch === currentChannel) updateReactions(msgId, reactions);
+});
+
+socket.on('staff search results', (results) => renderSearchResults(results));
+socket.on('staff news list', (list) => { renderNews(list); renderOverviewNews(list); });
+socket.on('staff todos list', (list) => {
+    allTodos = list;
+    renderTodos(); renderOverviewTodos(list); updateTodoProgress(); renderCalendar();
+    if (activeTodoId) { const t = list.find(x => x.id === activeTodoId); if(t) refreshTodoModal(t); }
+});
+socket.on('staff polls list', (list) => {
+    renderPolls(list);
+    const active = list.filter(p => !p.closed).length;
+    const pb = document.getElementById('pollBadge');
+    pb.textContent = active; pb.style.display = active ? 'inline-block' : 'none';
+    document.getElementById('ov-polls').textContent = active;
+});
+socket.on('staff online members', (members) => {
+    document.getElementById('onlineCount').textContent = members.length;
+    document.getElementById('chatOnlineCount').textContent = members.length;
+    const list = document.getElementById('onlineList');
+    list.innerHTML = '';
+    members.slice(0, 8).forEach(m => {
+        const d = document.createElement('div'); d.className = 'online-member';
+        // Avatar
+        const roleColors = { founder:['#ffd70022','#ffd700'], admin:['#ef444422','#f87171'], moderator:['#6366f122','#818cf8'] };
+        const [bg, color] = roleColors[m.role] || roleColors.moderator;
+        if (m.avatar) {
+            const img = document.createElement('img'); img.className = 'online-avatar'; img.src = m.avatar;
+            img.onerror = function() { const fb = document.createElement('div'); fb.className = 'online-avatar-fb'; fb.style.background = bg; fb.style.color = color; fb.textContent = getInitial(m.username); this.replaceWith(fb); };
+            d.appendChild(img);
+        } else {
+            const fb = document.createElement('div'); fb.className = 'online-avatar-fb'; fb.style.background = bg; fb.style.color = color; fb.textContent = getInitial(m.username);
+            d.appendChild(fb);
+        }
+        const dot = document.createElement('span'); dot.className = 'online-dot';
+        const name = document.createElement('span'); name.textContent = m.username; name.style.overflow = 'hidden'; name.style.textOverflow = 'ellipsis'; name.style.whiteSpace = 'nowrap';
+        d.appendChild(dot); d.appendChild(name);
+        list.appendChild(d);
+    });
+});
+socket.on('staff online count', ({ count }) => { document.getElementById('onlineCount').textContent = count; document.getElementById('chatOnlineCount').textContent = count; });
+socket.on('staff mention', ({ from, channel }) => {
+    mentionCount++;
+    const cb = document.getElementById('chatBadge'); cb.textContent = mentionCount; cb.style.display = 'inline-block';
+    showToast(`${escapeHtml(from)} seni #${channel} kanalında etiketledi`, 'info');
+});
+socket.on('staff stats', (data) => renderStats(data));
+
+// SIDEBAR
+async function loadSidebarProfile() {
+    const wrap = document.getElementById('sbAvatarWrap');
+    wrap.innerHTML = '';
+    try {
+        const r = await fetch('/api/dashboard-user-data?username=' + encodeURIComponent(currentUsername));
+        const data = await r.json();
+        const profile = data?.profile || data || {};
+        const avatar = profile.avatar || data?.avatar || '';
+        if (avatar) {
+            const img = document.createElement('img'); img.src = avatar; img.className = 'sb-avatar';
+            img.onerror = () => { wrap.innerHTML = ''; wrap.appendChild(makeFbAvatar('sb-avatar-fb')); };
+            wrap.appendChild(img);
+        } else wrap.appendChild(makeFbAvatar('sb-avatar-fb'));
+    } catch(e) { wrap.appendChild(makeFbAvatar('sb-avatar-fb')); }
+    document.getElementById('sbName').textContent = currentUsername;
+    const badge = document.getElementById('sbRoleBadge');
+    const roleMap = { founder:['KURUCU','badge-founder'], admin:['ADMİN','badge-admin'], moderator:['MODERATÖR','badge-mod'] };
+    const [label,cls] = roleMap[myRole] || ['MODERATÖR','badge-mod'];
+    badge.textContent = label; badge.className = 'sb-role-badge '+cls;
+}
+
+function makeFbAvatar(cls) {
+    const colors = { founder:['#ffd70022','#ffd700'], admin:['#ef444422','#f87171'], moderator:['#6366f122','#818cf8'] };
+    const [bg,color] = colors[myRole] || colors.moderator;
+    const d = document.createElement('div'); d.className = cls;
+    d.style.background = bg; d.style.color = color;
+    d.textContent = getInitial(currentUsername);
+    return d;
+}
+
+function updateRoleUI() {
+    if (canManage()) {
+        document.getElementById('pollCreateBtn').style.display = 'block';
+        document.getElementById('addNewsBtnWrap').style.display = 'block';
+    }
+}
+
+// NAVIGATION
+document.querySelectorAll('.nav-item[data-sec]').forEach(el => {
+    el.addEventListener('click', () => {
+        const sec = el.dataset.sec;
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.getElementById('sec-'+sec).classList.add('active');
+        document.querySelectorAll('.nav-item').forEach(x => x.classList.remove('active'));
+        el.classList.add('active');
+        if (sec === 'stats') loadStats();
+        if (sec === 'calendar') renderCalendar();
+        if (sec === 'chat') { mentionCount = 0; document.getElementById('chatBadge').style.display = 'none'; }
+    });
+});
+
+document.querySelectorAll('.ch-item[data-ch]').forEach(el => el.addEventListener('click', () => switchChannel(el.dataset.ch)));
+document.querySelectorAll('.ch-tab[data-ch]').forEach(el => el.addEventListener('click', () => switchChannel(el.dataset.ch)));
+
+function switchChannel(ch) {
+    currentChannel = ch; unreadChannels[ch] = 0;
+    document.querySelectorAll('.ch-item[data-ch],.ch-tab[data-ch]').forEach(x => x.classList.toggle('active', x.dataset.ch === ch));
+    document.getElementById('chatTitle').textContent = 'Sohbet — #'+ch;
+    renderMessages(); updateChannelDots();
+}
+
+function updateChannelDots() {
+    ['genel','duyuru','teknik'].forEach(ch => {
+        const dot = document.getElementById('dot-'+ch);
+        if (dot) dot.classList.toggle('show', (unreadChannels[ch]||0) > 0 && ch !== currentChannel);
+        const tab = document.querySelector(`.ch-tab[data-ch="${ch}"]`);
+        if (!tab) return;
+        let d = tab.querySelector('.unread-dot');
+        if ((unreadChannels[ch]||0) > 0 && ch !== currentChannel) { if (!d) { d = document.createElement('span'); d.className='unread-dot'; tab.appendChild(d); } }
+        else if (d) d.remove();
+    });
+}
+
+// CHAT
+function renderMessages() {
+    const msgs = channelMessages[currentChannel] || [];
+    const c = document.getElementById('messages'); c.innerHTML = '';
+    let lastDate = null;
+    msgs.forEach(msg => {
+        const d = getDateLabel(msg.date);
+        if (d !== lastDate) { lastDate = d; const sep = document.createElement('div'); sep.className='date-sep'; sep.textContent=d; c.appendChild(sep); }
+        c.appendChild(buildMsgEl(msg));
+    });
+    scrollBottom();
+}
+
+function appendMessage(msg) {
+    const c = document.getElementById('messages');
+    const msgs = channelMessages[msg.channel||'genel'];
+    if (msgs.length >= 2) {
+        const prev = msgs[msgs.length-2];
+        if (prev && getDateLabel(prev.date) !== getDateLabel(msg.date)) {
+            const sep = document.createElement('div'); sep.className='date-sep'; sep.textContent=getDateLabel(msg.date); c.appendChild(sep);
+        }
+    }
+    c.appendChild(buildMsgEl(msg));
+    scrollBottom();
+}
+
+function buildMsgEl(msg) {
+    const row = document.createElement('div'); row.className='msg-row'; row.id='msg-'+msg.id;
+    row.appendChild(makeMsgAvatar(msg.avatar, msg.role, msg.username));
+    const body = document.createElement('div'); body.className='msg-body';
+    const hdr = document.createElement('div'); hdr.className='msg-header';
+    const nameEl = document.createElement('span'); nameEl.className='msg-name role-'+(msg.role==='founder'?'f':msg.role==='admin'?'a':'m'); nameEl.textContent=msg.username;
+    const timeEl = document.createElement('span'); timeEl.className='msg-time'; timeEl.textContent=formatTime(msg.date);
+    hdr.appendChild(nameEl); hdr.appendChild(timeEl); body.appendChild(hdr);
+    if (msg.text) { const td = document.createElement('div'); td.className='msg-text'; td.innerHTML=highlightText(escapeHtml(msg.text)); body.appendChild(td); }
+    if (msg.image) { const img = document.createElement('img'); img.src=msg.image; img.className='msg-img'; img.onclick=()=>openLightbox(msg.image); body.appendChild(img); }
+    const rd = document.createElement('div'); rd.className='msg-reactions'; rd.id='reactions-'+msg.id;
+    updateReactionsEl(rd, msg.id, msg.reactions||{});
+    body.appendChild(rd); row.appendChild(body);
+    const actions = document.createElement('div'); actions.className='msg-actions';
+    const rb = document.createElement('div'); rb.className='emoji-react-bar';
+    ['👍','❤️','😂','😮','😢','🔥','👏','🎉'].forEach(e => {
+        const b = document.createElement('span'); b.className='emoji-react-btn'; b.textContent=e;
+        b.onclick=()=>socket.emit('staff react message',{msgId:msg.id,channel:currentChannel,emoji:e});
+        rb.appendChild(b);
+    });
+    actions.appendChild(rb);
+    if (canManage()) {
+        const db = document.createElement('button'); db.className='msg-act-btn danger'; db.innerHTML='<i class="fas fa-trash"></i>';
+        db.onclick=()=>deleteMsg(msg.id); actions.appendChild(db);
+    }
+    row.appendChild(actions);
+    return row;
+}
+
+function makeMsgAvatar(avatar, role, name) {
+    const colors = {founder:['#ffd70022','#ffd700'],admin:['#ef444422','#f87171'],moderator:['#6366f122','#818cf8']};
+    const [bg,color] = colors[role]||colors.moderator;
+    if (avatar) {
+        const img = document.createElement('img'); img.src=avatar; img.className='msg-avatar';
+        img.onerror = function(){ const fb=document.createElement('div'); fb.className='msg-avatar'; fb.style.cssText=`display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0;background:${bg};color:${color}`; fb.textContent=getInitial(name); this.replaceWith(fb); };
+        return img;
+    }
+    const fb = document.createElement('div'); fb.className='msg-avatar';
+    fb.style.cssText=`display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0;background:${bg};color:${color}`;
+    fb.textContent=getInitial(name); return fb;
+}
+
+function updateReactions(msgId, reactions) { const el = document.getElementById('reactions-'+msgId); if(el) updateReactionsEl(el, msgId, reactions); }
+function updateReactionsEl(el, msgId, reactions) {
+    el.innerHTML = '';
+    Object.entries(reactions||{}).forEach(([emoji,users]) => {
+        if (!users.length) return;
+        const p = document.createElement('div'); p.className='reaction-pill'+(users.includes(currentUsername)?' mine':'');
+        p.textContent=emoji+' '+users.length; p.title=users.join(', ');
+        p.onclick=()=>socket.emit('staff react message',{msgId,channel:currentChannel,emoji});
+        el.appendChild(p);
+    });
+}
+
+function highlightText(text) {
+    text = text.replace(/@([^\s@<]+)/g, (m,u) => `<span class="mention">${m}</span>`);
+    if (searchMode) {
+        const q = document.getElementById('searchInput').value;
+        if (q.length >= 2) { const re = new RegExp('('+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi'); text = text.replace(re,'<mark>$1</mark>'); }
+    }
+    return text;
+}
+
+function sendMessage() {
+    const input = document.getElementById('chatInput');
+    const text = input.value.trim();
+    if (!text && !pendingImg) return;
+    socket.emit('staff chat message', { text: text||'', channel: currentChannel, image: pendingImg });
+    input.value = ''; pendingImg = null;
+    document.getElementById('imgPreviewArea').innerHTML = '';
+    document.getElementById('charCount').textContent = '0/500';
+    closeEmoji();
+}
+
+function onChatKey(e) { if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); sendMessage(); } }
+function onChatInput() { document.getElementById('charCount').textContent = document.getElementById('chatInput').value.length+'/500'; }
+function deleteMsg(id) { if(confirm('Bu mesajı silmek istiyor musunuz?')) socket.emit('staff delete message',{id,channel:currentChannel}); }
+function scrollBottom() { const c=document.getElementById('messages'); c.scrollTop=c.scrollHeight; }
+
+function toggleSearch() {
+    searchMode = !searchMode;
+    document.getElementById('searchBar').classList.toggle('visible', searchMode);
+    if (!searchMode) { document.getElementById('searchInput').value=''; renderMessages(); }
+    else document.getElementById('searchInput').focus();
+}
+
+function onSearchInput() {
+    const q = document.getElementById('searchInput').value;
+    if (q.length >= 2) socket.emit('staff search messages',{query:q});
+    else if (q.length===0) renderMessages();
+}
+
+function renderSearchResults(results) {
+    const c = document.getElementById('messages'); c.innerHTML='';
+    if (!results.length) { c.innerHTML='<div style="text-align:center;color:var(--text-muted);padding:30px">Sonuç bulunamadı</div>'; return; }
+    results.forEach(msg => c.appendChild(buildMsgEl(msg)));
+}
+
+function applySearch() { const q=document.getElementById('searchInput').value; if(q.length>=2) socket.emit('staff search messages',{query:q}); }
+
+function toggleEmoji() { document.getElementById('emojiPicker').classList.toggle('open'); }
+function closeEmoji() { document.getElementById('emojiPicker').classList.remove('open'); }
+
+(function(){
+    const grid = document.getElementById('emojiGrid');
+    EMOJIS.forEach(e => {
+        const b=document.createElement('button'); b.className='e-btn'; b.textContent=e;
+        b.onclick=()=>{ document.getElementById('chatInput').value+=e; onChatInput(); closeEmoji(); };
+        grid.appendChild(b);
+    });
+})();
+
+function onImgFile(e) {
+    const file = e.target.files[0]; if(!file) return;
+    if (file.size > 2*1024*1024) { showToast('Resim 2MB\'dan küçük olmalı','error'); return; }
+    const r = new FileReader(); r.onload = ev => setImg(ev.target.result); r.readAsDataURL(file);
+    e.target.value='';
+}
+
+function setImg(src) {
+    pendingImg = src;
+    const area = document.getElementById('imgPreviewArea'); area.innerHTML='';
+    const wrap=document.createElement('div'); wrap.className='img-preview-wrap';
+    const img=document.createElement('img'); img.src=src;
+    const rm=document.createElement('button'); rm.className='remove-img'; rm.textContent='×';
+    rm.onclick=()=>{ pendingImg=null; area.innerHTML=''; };
+    wrap.appendChild(img); wrap.appendChild(rm); area.appendChild(wrap);
+}
+
+document.getElementById('chatInput').addEventListener('paste', e => {
+    const items = e.clipboardData?.items; if(!items) return;
+    for (const item of items) {
+        if (item.type.startsWith('image/')) { const r=new FileReader(); r.onload=ev=>setImg(ev.target.result); r.readAsDataURL(item.getAsFile()); }
+    }
+});
+
+// POLLS
+function showCreatePoll() { document.getElementById('createPollCard').style.display='block'; document.getElementById('pollCreateBtn').style.display='none'; }
+function hidePollCreate() { document.getElementById('createPollCard').style.display='none'; document.getElementById('pollCreateBtn').style.display='block'; }
+
+function addPollOption() {
+    const opts = document.querySelectorAll('.poll-opt-input');
+    if (opts.length>=6) { showToast('Maksimum 6 seçenek','error'); return; }
+    const inp=document.createElement('input'); inp.type='text'; inp.className='poll-opt-input';
+    inp.placeholder='Seçenek '+(opts.length+1); inp.maxLength=100; inp.style.marginBottom='6px';
+    document.getElementById('pollOptionInputs').appendChild(inp);
+}
+
+function submitPoll() {
+    const q = document.getElementById('pollQuestion').value.trim();
+    if (!q) { showToast('Soru gerekli','error'); return; }
+    const opts = [...document.querySelectorAll('.poll-opt-input')].map(i=>i.value.trim()).filter(Boolean);
+    if (opts.length<2) { showToast('En az 2 seçenek gerekli','error'); return; }
+    socket.emit('staff add poll',{question:q,options:opts});
+    document.getElementById('pollQuestion').value='';
+    document.querySelectorAll('.poll-opt-input').forEach((el,i)=>{ el.value=''; if(i>=2) el.remove(); });
+    hidePollCreate(); showToast('Anket oluşturuldu','success');
+}
+
+function renderPolls(list) {
+    const el = document.getElementById('pollsList');
+    if (!list.length) { el.innerHTML='<div style="text-align:center;color:var(--text-muted);padding:40px;font-size:13px"><i class="fas fa-poll" style="font-size:32px;margin-bottom:8px;display:block;opacity:.3"></i>Henüz anket yok</div>'; return; }
+    el.innerHTML='';
+    list.forEach(poll => {
+        const total = poll.options.reduce((s,o)=>s+o.votes.length,0);
+        const myVote = poll.options.findIndex(o=>o.votes.includes(currentUsername));
+        const card = document.createElement('div'); card.className='poll-card';
+        const q = document.createElement('div'); q.className='poll-q'; q.textContent=poll.question; card.appendChild(q);
+        poll.options.forEach((opt,idx) => {
+            const pct = total ? Math.round(opt.votes.length/total*100) : 0;
+            const bar = document.createElement('div'); bar.className='poll-opt-bar'+(myVote===idx?' voted':'');
+            if (!poll.closed) bar.onclick=()=>socket.emit('staff vote poll',{id:poll.id,optionIndex:idx});
+            const fill=document.createElement('div'); fill.className='poll-opt-fill'; fill.style.width=pct+'%';
+            const txt=document.createElement('div'); txt.className='poll-opt-text';
+            txt.innerHTML=`<span>${escapeHtml(opt.text)}${myVote===idx?' <span style="font-size:10px;color:var(--primary);font-weight:700">✓ Oyunuz</span>':''}</span><span style="font-weight:700">${pct}%</span>`;
+            bar.appendChild(fill); bar.appendChild(txt); card.appendChild(bar);
+        });
+        const meta = document.createElement('div'); meta.className='poll-meta';
+        meta.innerHTML=`<span><i class="fas fa-user"></i> ${escapeHtml(poll.by)}</span><span><i class="fas fa-vote-yea"></i> ${total} oy</span><span>${formatDateShort(poll.date)}</span>`;
+        if (poll.closed) meta.innerHTML+='<span class="poll-closed-badge">KAPATILDI</span>';
+        card.appendChild(meta);
+        if (canManage()) {
+            const btnRow = document.createElement('div'); btnRow.style.cssText='display:flex;gap:6px;margin-top:10px';
+            if (!poll.closed) { const cb=document.createElement('button'); cb.className='btn btn-ghost btn-sm'; cb.innerHTML='<i class="fas fa-lock"></i> Kapat'; cb.onclick=()=>socket.emit('staff close poll',{id:poll.id}); btnRow.appendChild(cb); }
+            const db=document.createElement('button'); db.className='btn btn-danger btn-sm'; db.innerHTML='<i class="fas fa-trash"></i>'; db.onclick=()=>socket.emit('staff delete poll',{id:poll.id}); btnRow.appendChild(db);
+            card.appendChild(btnRow);
+        }
+        el.appendChild(card);
+    });
+}
+
+// NEWS
+function showAddNews() { document.getElementById('addNewsCard').style.display='block'; document.getElementById('addNewsBtnWrap').style.display='none'; }
+function hideAddNews() { document.getElementById('addNewsCard').style.display='none'; document.getElementById('addNewsBtnWrap').style.display='block'; }
+
+function submitNews() {
+    const t=document.getElementById('newsTitle').value.trim(), c=document.getElementById('newsContent').value.trim(), tp=document.getElementById('newsType').value;
+    if (!t||!c) { showToast('Başlık ve içerik gerekli','error'); return; }
+    socket.emit('staff add news',{title:t,content:c,type:tp});
+    document.getElementById('newsTitle').value=''; document.getElementById('newsContent').value='';
+    hideAddNews(); showToast('Yenilik eklendi','success');
+}
+
+function renderNews(list) {
+    const el = document.getElementById('newsList');
+    if (!list.length) { el.innerHTML='<div style="text-align:center;color:var(--text-muted);padding:40px;font-size:13px"><i class="fas fa-newspaper" style="font-size:32px;margin-bottom:8px;display:block;opacity:.3"></i>Henüz yenilik yok</div>'; return; }
+    el.innerHTML='';
+    [...list.filter(n=>n.pinned),...list.filter(n=>!n.pinned)].forEach(item => {
+        const card=document.createElement('div'); card.className='news-card'+(item.pinned?' pinned':'');
+        const ts=document.createElement('span'); ts.className='news-type type-'+item.type; ts.textContent=item.type;
+        const titleDiv=document.createElement('div'); titleDiv.className='news-title';
+        if (item.pinned) titleDiv.innerHTML='<i class="fas fa-thumbtack" style="color:var(--warn);font-size:11px"></i>';
+        titleDiv.appendChild(document.createTextNode(item.title));
+        const cont=document.createElement('div'); cont.className='news-content'; cont.textContent=item.content;
+        const foot=document.createElement('div'); foot.className='news-footer';
+        foot.innerHTML=`<span><i class="fas fa-user"></i> ${escapeHtml(item.by)}</span><span>${formatDateShort(item.date)}</span>`;
+        card.appendChild(ts); card.appendChild(titleDiv); card.appendChild(cont); card.appendChild(foot);
+        if (canManage()) {
+            const acts=document.createElement('div'); acts.className='news-actions';
+            const pb=document.createElement('button'); pb.className='btn btn-ghost btn-sm';
+            pb.innerHTML=item.pinned?'<i class="fas fa-thumbtack" style="color:var(--warn)"></i>':'<i class="fas fa-thumbtack"></i>';
+            pb.onclick=()=>socket.emit('staff pin news',{id:item.id});
+            const db=document.createElement('button'); db.className='btn btn-danger btn-sm'; db.innerHTML='<i class="fas fa-trash"></i>'; db.onclick=()=>socket.emit('staff delete news',{id:item.id});
+            acts.appendChild(pb); acts.appendChild(db); card.appendChild(acts);
+        }
+        el.appendChild(card);
+    });
+}
+
+function renderOverviewNews(list) {
+    const el=document.getElementById('ovNewsList');
+    const items=[...list].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,3);
+    if (!items.length) { el.innerHTML='<div style="font-size:12px;color:var(--text-muted)">Henüz yenilik yok</div>'; return; }
+    el.innerHTML='';
+    items.forEach(item=>{
+        const d=document.createElement('div'); d.style.cssText='padding:8px 0;border-bottom:1px solid var(--border);font-size:12px';
+        d.innerHTML=`<span class="news-type type-${item.type}" style="font-size:9px;padding:2px 6px">${escapeHtml(item.type)}</span> <span style="font-weight:600">${escapeHtml(item.title)}</span><div style="color:var(--text-muted);margin-top:3px">${formatDateShort(item.date)}</div>`;
+        el.appendChild(d);
+    });
+}
+
+// TODOS
+let todoFilter = 'hepsi';
+function showAddTodo() { document.getElementById('addTodoCard').style.display='block'; document.getElementById('addTodoBtnWrap').style.display='none'; }
+function hideAddTodo() { document.getElementById('addTodoCard').style.display='none'; document.getElementById('addTodoBtnWrap').style.display='block'; }
+
+function submitTodo() {
+    const t=document.getElementById('todoTitle').value.trim();
+    if (!t) { showToast('Başlık gerekli','error'); return; }
+    socket.emit('staff add todo',{title:t,desc:document.getElementById('todoDesc').value.trim(),priority:document.getElementById('todoPriority').value,assignedTo:document.getElementById('todoAssigned').value.trim(),dueDate:document.getElementById('todoDueDate').value});
+    ['todoTitle','todoDesc','todoAssigned','todoDueDate'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('todoPriority').value='Orta';
+    hideAddTodo(); showToast('Görev eklendi','success');
+}
+
+function filterTodos(f,btn) {
+    todoFilter=f;
+    document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active'); renderTodos();
+}
+
+function renderTodos() {
+    const el=document.getElementById('todoList');
+    let filtered = todoFilter==='Kritik' ? allTodos.filter(t=>t.priority==='Kritik') : todoFilter!=='hepsi' ? allTodos.filter(t=>t.status===todoFilter) : allTodos;
+    if (!filtered.length) { el.innerHTML='<div style="text-align:center;color:var(--text-muted);padding:30px;font-size:13px">Görev bulunamadı</div>'; return; }
+    el.innerHTML=''; filtered.forEach(t=>el.appendChild(buildTodoCard(t)));
+}
+
+function buildTodoCard(todo) {
+    const card=document.createElement('div'); card.className='todo-card'; card.onclick=()=>openTodoModal(todo.id);
+    const hdr=document.createElement('div'); hdr.className='todo-header';
+    const pb=document.createElement('span'); pb.className='priority-badge p-'+todo.priority; pb.textContent=todo.priority;
+    const sb=document.createElement('span'); sb.className='status-badge s-'+(todo.status==='Devam Ediyor'?'Devam':todo.status); sb.textContent=todo.status;
+    hdr.appendChild(pb); hdr.appendChild(sb);
+    const title=document.createElement('div'); title.className='todo-title'; title.textContent=todo.title;
+    const meta=document.createElement('div'); meta.className='todo-meta';
+    let mh=`<span><i class="fas fa-user"></i> ${escapeHtml(todo.by)}</span>`;
+    if (todo.assignedTo) mh+=`<span><i class="fas fa-arrow-right"></i> ${escapeHtml(todo.assignedTo)}</span>`;
+    if (todo.dueDate) { const ov=new Date(todo.dueDate)<new Date()&&todo.status!=='Tamamlandı'; mh+=`<span class="${ov?'todo-due-overdue':''}"><i class="fas fa-calendar"></i> ${todo.dueDate}</span>`; }
+    if (todo.comments?.length) mh+=`<span><i class="fas fa-comments"></i> ${todo.comments.length}</span>`;
+    meta.innerHTML=mh;
+    card.appendChild(hdr); card.appendChild(title); card.appendChild(meta);
+    return card;
+}
+
+function updateTodoProgress() {
+    const total=allTodos.length, done=allTodos.filter(t=>t.status==='Tamamlandı').length;
+    const pct=total?Math.round(done/total*100):0;
+    document.getElementById('todoProgress').textContent=`${done}/${total} tamamlandı`;
+    document.getElementById('todoProgressBar').style.width=pct+'%';
+    document.getElementById('ov-todos').textContent=total;
+    document.getElementById('ov-done').textContent=done;
+    document.getElementById('ovProgress').style.width=pct+'%';
+    document.getElementById('ovProgressLabel').textContent=`${done} / ${total} tamamlandı (${pct}%)`;
+}
+
+function renderOverviewTodos(list) {
+    const el=document.getElementById('ovTodoList');
+    const crit=list.filter(t=>t.priority==='Kritik'&&t.status!=='Tamamlandı').slice(0,4);
+    if (!crit.length) { el.innerHTML='<div style="font-size:12px;color:var(--text-muted)">Kritik görev yok</div>'; return; }
+    el.innerHTML='';
+    crit.forEach(t=>{
+        const d=document.createElement('div'); d.style.cssText='padding:6px 0;border-bottom:1px solid var(--border);font-size:12px;cursor:pointer';
+        d.innerHTML=`<span class="priority-badge p-${t.priority}" style="font-size:9px">${t.priority}</span> <span style="font-weight:600">${escapeHtml(t.title)}</span>`;
+        d.onclick=()=>{ document.querySelector('[data-sec="todos"]').click(); setTimeout(()=>openTodoModal(t.id),100); };
+        el.appendChild(d);
+    });
+}
+
+// TODO MODAL
+function openTodoModal(id) {
+    activeTodoId=id;
+    const todo=allTodos.find(t=>t.id===id); if(!todo) return;
+    refreshTodoModal(todo);
+    document.getElementById('todoModal').classList.add('open');
+}
+
+function refreshTodoModal(todo) {
+    document.getElementById('tdModalTitle').textContent=todo.title;
+    document.getElementById('tdModalStatus').value=todo.status;
+    const desc=document.getElementById('tdModalDesc');
+    if (todo.desc) { desc.textContent=todo.desc; desc.style.display='block'; } else desc.style.display='none';
+    const meta=document.getElementById('tdModalMeta');
+    meta.innerHTML=`<span class="priority-badge p-${todo.priority}">${todo.priority}</span><span class="status-badge s-${todo.status==='Devam Ediyor'?'Devam':todo.status}">${todo.status}</span>`;
+    if (todo.assignedTo) meta.innerHTML+=`<span style="font-size:12px;color:var(--text-muted)"><i class="fas fa-user"></i> ${escapeHtml(todo.assignedTo)}</span>`;
+    if (todo.dueDate) meta.innerHTML+=`<span style="font-size:12px;color:var(--text-muted)"><i class="fas fa-calendar"></i> ${todo.dueDate}</span>`;
+    const comments=todo.comments||[];
+    document.getElementById('tdCommentCount').textContent=comments.length;
+    const cl=document.getElementById('tdCommentsList'); cl.innerHTML='';
+    comments.forEach(c=>{
+        const row=document.createElement('div'); row.className='comment-row';
+        const av=makeCommentAvatar(c.avatar,c.by);
+        const body=document.createElement('div'); body.className='comment-body';
+        const name=document.createElement('div'); name.className='comment-name'; name.textContent=c.by;
+        const text=document.createElement('div'); text.className='comment-text'; text.textContent=c.text;
+        const time=document.createElement('div'); time.className='comment-time'; time.textContent=formatDateShort(c.date);
+        body.appendChild(name); body.appendChild(text); body.appendChild(time);
+        row.appendChild(av); row.appendChild(body); cl.appendChild(row);
+    });
+    document.getElementById('tdDeleteBtn').style.display=canManage()?'inline-flex':'none';
+}
+
+function makeCommentAvatar(avatar, name) {
+    if (avatar) {
+        const img=document.createElement('img'); img.src=avatar; img.className='comment-avatar';
+        img.onerror=function(){ const fb=document.createElement('div'); fb.className='comment-avatar'; fb.style.cssText='display:flex;align-items:center;justify-content:center;background:var(--surface-3);font-size:11px;font-weight:700;color:var(--text-muted)'; fb.textContent=getInitial(name); this.replaceWith(fb); };
+        return img;
+    }
+    const fb=document.createElement('div'); fb.className='comment-avatar'; fb.style.cssText='display:flex;align-items:center;justify-content:center;background:var(--surface-3);font-size:11px;font-weight:700;color:var(--text-muted)'; fb.textContent=getInitial(name); return fb;
+}
+
+function changeTodoStatus() { socket.emit('staff update todo',{id:activeTodoId,status:document.getElementById('tdModalStatus').value}); }
+function addTodoComment() { const inp=document.getElementById('tdCommentInput'); const text=inp.value.trim(); if(!text) return; socket.emit('staff add todo comment',{todoId:activeTodoId,text}); inp.value=''; }
+function deleteTodoFromModal() { if(confirm('Bu görevi silmek istiyor musunuz?')) { socket.emit('staff delete todo',{id:activeTodoId}); closeTodoModalDirect(); } }
+function closeTodoModal(e) { if(e.target===e.currentTarget) closeTodoModalDirect(); }
+function closeTodoModalDirect() { document.getElementById('todoModal').classList.remove('open'); activeTodoId=null; }
+
+// CALENDAR
+const TR_MONTHS=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+const TR_DAYS=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
+
+function calNav(dir) {
+    calMonth+=dir;
+    if (calMonth>11) { calMonth=0; calYear++; }
+    if (calMonth<0) { calMonth=11; calYear--; }
+    renderCalendar();
+}
+
+function renderCalendar() {
+    document.getElementById('calMonthLabel').textContent=TR_MONTHS[calMonth]+' '+calYear;
+    const grid=document.getElementById('calGrid'); grid.innerHTML='';
+    TR_DAYS.forEach(d=>{ const h=document.createElement('div'); h.className='cal-day-header'; h.textContent=d; grid.appendChild(h); });
+    const startDow=(new Date(calYear,calMonth,1).getDay()+6)%7;
+    const daysInMonth=new Date(calYear,calMonth+1,0).getDate();
+    const daysInPrev=new Date(calYear,calMonth,0).getDate();
+    const today=new Date();
+    const todosByDate={};
+    allTodos.forEach(t=>{ if(t.dueDate){ if(!todosByDate[t.dueDate]) todosByDate[t.dueDate]=[]; todosByDate[t.dueDate].push(t); } });
+    for (let i=startDow-1;i>=0;i--) { const d=document.createElement('div'); d.className='cal-day other-month'; d.innerHTML=`<div class="cal-day-num">${daysInPrev-i}</div>`; grid.appendChild(d); }
+    for (let d=1;d<=daysInMonth;d++) {
+        const dateStr=calYear+'-'+String(calMonth+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+        const isToday=today.getFullYear()===calYear&&today.getMonth()===calMonth&&today.getDate()===d;
+        const day=document.createElement('div'); day.className='cal-day'+(isToday?' today':'');
+        const num=document.createElement('div'); num.className='cal-day-num'; num.textContent=d; day.appendChild(num);
+        if (todosByDate[dateStr]) { const dots=document.createElement('div'); dots.className='cal-dots'; todosByDate[dateStr].forEach(t=>{ const dot=document.createElement('div'); dot.className='cal-dot c-'+t.priority; dots.appendChild(dot); }); day.appendChild(dots); }
+        day.onclick=()=>showCalDay(dateStr,d); grid.appendChild(day);
+    }
+    const remaining=(7-(startDow+daysInMonth)%7)%7;
+    for (let i=1;i<=remaining;i++) { const d=document.createElement('div'); d.className='cal-day other-month'; d.innerHTML=`<div class="cal-day-num">${i}</div>`; grid.appendChild(d); }
+    document.getElementById('calSelectedTodos').style.display='none';
+}
+
+function showCalDay(dateStr, d) {
+    const todos=allTodos.filter(t=>t.dueDate===dateStr);
+    document.getElementById('calSelectedDate').textContent=d+' '+TR_MONTHS[calMonth]+' '+calYear+' tarihli görevler';
+    const items=document.getElementById('calTodoItems'); items.innerHTML='';
+    if (!todos.length) { items.innerHTML='<div style="font-size:12px;color:var(--text-muted)">Bu gün için görev yok</div>'; }
+    else todos.forEach(t=>{ const div=document.createElement('div'); div.style.cssText='padding:8px;border-radius:8px;background:var(--surface-3);margin-bottom:6px;cursor:pointer;font-size:13px;display:flex;align-items:center;gap:8px'; div.innerHTML=`<span class="priority-badge p-${t.priority}" style="font-size:9px">${t.priority}</span><span style="font-weight:600">${escapeHtml(t.title)}</span><span class="status-badge s-${t.status==='Devam Ediyor'?'Devam':t.status}" style="font-size:9px;margin-left:auto">${t.status}</span>`; div.onclick=()=>openTodoModal(t.id); items.appendChild(div); });
+    document.getElementById('calSelectedTodos').style.display='block';
+}
+
+// STATS
+function loadStats() { socket.emit('staff get stats'); }
+
+function renderStats(data) {
+    document.getElementById('st-msgs').textContent=data.totalMessages||0;
+    document.getElementById('st-done').textContent=data.totalDone||0;
+    document.getElementById('st-todos').textContent=data.totalTodos||0;
+    document.getElementById('st-news').textContent=data.totalNews||0;
+    document.getElementById('ov-msgs').textContent=data.totalMessages||0;
+    const bars=document.getElementById('chBars'); bars.innerHTML='';
+    const chLabels={genel:'Genel',duyuru:'Duyuru',teknik:'Teknik'};
+    const maxCh=Math.max(...Object.values(data.channels||{}),1);
+    Object.entries(data.channels||{}).forEach(([ch,count])=>{ const row=document.createElement('div'); row.className='ch-bar-row'; row.innerHTML=`<div class="ch-bar-label"><span>#${chLabels[ch]||ch}</span><span>${count}</span></div><div class="ch-bar-track"><div class="ch-bar-fill" style="width:${Math.round(count/maxCh*100)}%"></div></div>`; bars.appendChild(row); });
+    const tbody=document.getElementById('statsTableBody'); tbody.innerHTML='';
+    Object.entries(data.userStats||{}).sort((a,b)=>b[1].messages-a[1].messages).forEach(([user,s])=>{ const tr=document.createElement('tr'); tr.innerHTML=`<td style="font-weight:600">${escapeHtml(user)}</td><td>${s.messages}</td><td>${s.todosCreated}</td><td>${s.todosDone}</td>`; tbody.appendChild(tr); });
+}
+
+// SETTINGS
+function openSettings() { document.getElementById('settingsModal').classList.add('open'); loadGlassSettings(); }
+function closeSettings(e) { if(e.target===e.currentTarget) closeSettingsDirect(); }
+function closeSettingsDirect() { document.getElementById('settingsModal').classList.remove('open'); }
+
+function loadGlassSettings() {
+    const on=localStorage.getItem(GLASS_KEY)==='1';
+    document.getElementById('glassToggle').classList.toggle('on',on);
+    document.body.classList.toggle('glass-mode',on);
+    const wp=localStorage.getItem(WP_KEY);
+    if (wp) { document.body.style.backgroundImage=`url('${wp}')`; document.body.style.backgroundSize='cover'; if (!wp.startsWith('data:')) document.getElementById('wallpaperUrl').value=wp; }
+}
+
+function toggleGlass() {
+    const el=document.getElementById('glassToggle'); const on=!el.classList.contains('on');
+    el.classList.toggle('on',on); document.body.classList.toggle('glass-mode',on);
+    document.body.style.backgroundColor=on?'transparent':'';
+    localStorage.setItem(GLASS_KEY,on?'1':'0');
+}
+
+function applyWallpaperFromUrl() {
+    const url=document.getElementById('wallpaperUrl').value.trim(); if(!url) return;
+    document.body.style.backgroundImage=`url('${url}')`; document.body.style.backgroundSize='cover';
+    localStorage.setItem(WP_KEY,url); showToast('Arka plan uygulandı','success');
+}
+
+function onWallpaperFile(e) {
+    const file=e.target.files[0]; if(!file) return;
+    const r=new FileReader(); r.onload=ev=>{ document.body.style.backgroundImage=`url('${ev.target.result}')`; document.body.style.backgroundSize='cover'; localStorage.setItem(WP_KEY,ev.target.result); showToast('Arka plan uygulandı','success'); }; r.readAsDataURL(file);
+}
+
+function removeWallpaper() { document.body.style.backgroundImage=''; localStorage.removeItem(WP_KEY); document.getElementById('wallpaperUrl').value=''; showToast('Arka plan kaldırıldı','info'); }
+
+// UTILS
+function escapeHtml(str) { if(!str) return ''; return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+function formatTime(d) { return new Date(d).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}); }
+function formatDateShort(d) { const dt=new Date(d),now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate()),dd=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate()),diff=today-dd; if(diff===0) return 'Bugün '+formatTime(d); if(diff===86400000) return 'Dün '+formatTime(d); return dt.toLocaleDateString('tr-TR',{day:'numeric',month:'short'}); }
+function getDateLabel(d) { const dt=new Date(d),now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate()),dd=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate()),diff=today-dd; if(diff===0) return 'Bugün'; if(diff===86400000) return 'Dün'; return dt.toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'}); }
+function getInitial(n) { return n?n.charAt(0).toUpperCase():'?'; }
+function canManage() { return myRole==='founder'||myRole==='admin'; }
+function goBack() { history.back(); }
+
+function showToast(msg, type='info') {
+    const c=document.getElementById('toastContainer');
+    const t=document.createElement('div'); t.className='toast '+type;
+    t.innerHTML=`<i class="fas fa-${type==='success'?'check-circle':type==='error'?'exclamation-circle':'info-circle'}"></i> ${escapeHtml(msg)}`;
+    c.appendChild(t); setTimeout(()=>t.remove(),3500);
+}
+
+function openLightbox(src) { document.getElementById('lightboxImg').src=src; document.getElementById('lightbox').classList.add('open'); }
+function closeLightbox() { document.getElementById('lightbox').classList.remove('open'); }
+
+document.addEventListener('click', e => { const p=document.getElementById('emojiPicker'); if(!p.contains(e.target)&&!e.target.closest('.ci-btn')) p.classList.remove('open'); });
+document.getElementById('overviewDate').textContent=new Date().toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long'});
+loadGlassSettings();
+</script>
+</body>
+</html>

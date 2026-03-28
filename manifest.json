@@ -1,0 +1,16 @@
+{
+  "name": "Sohbetmi Etsek",
+  "short_name": "Sohbet",
+  "start_url": "/login",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#00a884",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/134/134914.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

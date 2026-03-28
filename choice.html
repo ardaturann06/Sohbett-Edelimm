@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard</title>
+    <link rel="icon" href="https://cdn-icons-png.flaticon.com/512/134/134914.png" type="image/png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #00a884;
+            --primary-dark: #008069;
+            --bg: #f0f2f5;
+            --card-bg: #fff;
+            --text: #111b21;
+            --text-muted: #667781;
+            --border: #e9edef;
+            --sidebar-bg: var(--primary);
+        }
+        body.dark-mode {
+            --bg: #0b141a;
+            --card-bg: #1f2c34;
+            --text: #e9edef;
+            --text-muted: #8696a0;
+            --border: #2a3942;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); transition: background 0.3s, color 0.3s; }
+
+        .panel-wrapper { display: flex; height: 100vh; max-width: 1400px; margin: 0 auto; box-shadow: 0 0 30px rgba(0,0,0,0.15); }
+
+        /* SIDEBAR */
+        .sidebar { width: 260px; background: var(--primary); color: #fff; display: flex; flex-direction: column; flex-shrink: 0; overflow-y: auto; }
+        .sidebar-header { padding: 20px; border-bottom: 1px solid rgba(255,255,255,0.15); display: flex; align-items: center; gap: 12px; }
+        .sidebar-avatar { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(255,255,255,0.5); background: rgba(255,255,255,0.2); }
+        .sidebar-name { font-weight: 700; font-size: 15px; }
+        .sidebar-role { font-size: 11px; opacity: 0.8; margin-top: 2px; }
+        .sidebar-online { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #4ade80; margin-right: 4px; }
+        .menu-item { padding: 13px 20px; cursor: pointer; display: flex; align-items: center; color: white; text-decoration: none; font-size: 14px; font-weight: 500; transition: background 0.2s; border: none; background: none; width: 100%; text-align: left; }
+        .menu-item:hover, .menu-item.active { background: rgba(0,0,0,0.15); border-left: 3px solid rgba(255,255,255,0.8); }
+        .menu-item i { margin-right: 12px; width: 18px; text-align: center; opacity: 0.9; }
+        .menu-section-label { padding: 12px 20px 4px; font-size: 11px; opacity: 0.6; text-transform: uppercase; letter-spacing: 0.5px; }
+        .menu-divider { border: none; border-top: 1px solid rgba(255,255,255,0.12); margin: 6px 0; }
+        .menu-badge { margin-left: auto; background: #ef4444; color: #fff; border-radius: 10px; font-size: 11px; padding: 1px 7px; font-weight: 700; }
+
+        /* MAIN */
+        .main-content { flex: 1; overflow-y: auto; background: var(--bg); }
+        .main-inner { padding: 28px 32px; max-width: 1100px; }
+
+        .page-header { margin-bottom: 24px; }
+        .page-title { font-size: 22px; font-weight: 700; color: var(--text); }
+        .page-subtitle { font-size: 13px; color: var(--text-muted); margin-top: 3px; }
+
+        /* CARDS GRID */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
+        .stat-card { background: var(--card-bg); padding: 20px; border-radius: 14px; box-shadow: 0 1px 6px rgba(0,0,0,0.06); display: flex; align-items: center; gap: 16px; transition: transform 0.2s, box-shadow 0.2s; border: 1px solid var(--border); }
+        .stat-card:hover { transform: translateY(-3px); box-shadow: 0 6px 18px rgba(0,0,0,0.1); }
+        .stat-card.clickable { cursor: pointer; }
+        .stat-icon { width: 52px; height: 52px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+        .stat-info h3 { font-size: 26px; font-weight: 700; color: var(--text); line-height: 1; }
+        .stat-info p { font-size: 13px; color: var(--text-muted); margin-top: 3px; }
+        .stat-card.color-card .stat-info h3 { font-size: 18px !important; color: #fff !important; }
+        .stat-card.color-card .stat-info p { color: rgba(255,255,255,0.8) !important; }
+
+        /* SECTION */
+        .section { margin-bottom: 28px; }
+        .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+        .section-title { font-size: 15px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 8px; }
+        .section-title i { color: var(--primary); }
+        .section-action { font-size: 13px; color: var(--primary); cursor: pointer; font-weight: 500; text-decoration: none; }
+        .section-action:hover { text-decoration: underline; }
+
+        /* CARD BOX */
+        .card-box { background: var(--card-bg); border-radius: 14px; box-shadow: 0 1px 6px rgba(0,0,0,0.06); border: 1px solid var(--border); overflow: hidden; }
+
+        /* PROFILE CARD */
+        .profile-card { padding: 24px; display: flex; gap: 20px; align-items: flex-start; }
+        .profile-avatar-wrap { position: relative; flex-shrink: 0; }
+        .profile-avatar { width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 3px solid var(--primary); background: var(--border); }
+        .profile-online-dot { position: absolute; bottom: 4px; right: 4px; width: 16px; height: 16px; border-radius: 50%; background: #4ade80; border: 2px solid var(--card-bg); }
+        .profile-info { flex: 1; }
+        .profile-name { font-size: 20px; font-weight: 700; color: var(--text); }
+        .profile-role { display: inline-block; background: var(--primary); color: #fff; border-radius: 20px; font-size: 11px; font-weight: 600; padding: 2px 10px; margin: 4px 0 8px; }
+        .profile-bio { font-size: 13px; color: var(--text-muted); margin-bottom: 8px; }
+        .profile-meta { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--text-muted); }
+        .profile-meta span { display: flex; align-items: center; gap: 4px; }
+        .profile-actions { display: flex; gap: 8px; margin-top: 14px; }
+        .btn-sm { padding: 7px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; display: flex; align-items: center; gap: 6px; transition: opacity 0.2s; }
+        .btn-primary { background: var(--primary); color: #fff; }
+        .btn-outline { background: transparent; border: 1.5px solid var(--border); color: var(--text); }
+        .btn-sm:hover { opacity: 0.85; }
+
+        /* PERSONAL STATS */
+        .personal-stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; }
+        .personal-stat-item { padding: 20px; text-align: center; border-right: 1px solid var(--border); }
+        .personal-stat-item:last-child { border-right: none; }
+        .personal-stat-num { font-size: 28px; font-weight: 700; color: var(--primary); }
+        .personal-stat-label { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+
+        /* FRIENDS */
+        .friends-list { padding: 0; }
+        .friend-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border); transition: background 0.15s; cursor: pointer; }
+        .friend-item:last-child { border-bottom: none; }
+        .friend-item:hover { background: var(--bg); }
+        .friend-avatar-wrap { position: relative; flex-shrink: 0; }
+        .friend-avatar { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; background: var(--border); }
+        .friend-dot { position: absolute; bottom: 1px; right: 1px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--card-bg); }
+        .friend-dot.online { background: #4ade80; }
+        .friend-dot.offline { background: #9ca3af; }
+        .friend-name { font-size: 14px; font-weight: 600; color: var(--text); }
+        .friend-status { font-size: 12px; color: var(--text-muted); margin-top: 1px; }
+        .friend-action { margin-left: auto; }
+        .icon-btn { width: 32px; height: 32px; border-radius: 8px; border: none; background: var(--bg); color: var(--primary); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: background 0.2s; }
+        .icon-btn:hover { background: var(--border); }
+
+        /* RECENT CHATS */
+        .chat-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border); transition: background 0.15s; cursor: pointer; }
+        .chat-item:last-child { border-bottom: none; }
+        .chat-item:hover { background: var(--bg); }
+        .chat-avatar { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; background: var(--border); flex-shrink: 0; }
+        .chat-info { flex: 1; min-width: 0; }
+        .chat-name { font-size: 14px; font-weight: 600; color: var(--text); }
+        .chat-preview { font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+        .chat-time { font-size: 11px; color: var(--text-muted); flex-shrink: 0; }
+
+        /* NOTIFICATIONS */
+        .notif-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+        .notif-item:last-child { border-bottom: none; }
+        .notif-icon { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+        .notif-text { font-size: 13px; color: var(--text); flex: 1; }
+        .notif-text span { color: var(--text-muted); font-size: 12px; display: block; margin-top: 2px; }
+
+        /* QUICK SEARCH */
+        .search-bar { display: flex; gap: 10px; padding: 16px; border-bottom: 1px solid var(--border); }
+        .search-input { flex: 1; padding: 10px 14px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--bg); color: var(--text); font-size: 14px; outline: none; }
+        .search-input:focus { border-color: var(--primary); }
+        .search-results { padding: 0; }
+        .search-result-item { display: flex; align-items: center; gap: 10px; padding: 10px 16px; cursor: pointer; border-bottom: 1px solid var(--border); transition: background 0.15s; }
+        .search-result-item:hover { background: var(--bg); }
+        .search-result-item:last-child { border-bottom: none; }
+        .search-result-avatar { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: var(--border); }
+        .search-result-name { font-size: 14px; font-weight: 500; color: var(--text); }
+        .search-result-status { font-size: 12px; color: var(--text-muted); }
+
+        /* GROUPS */
+        .group-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background 0.15s; }
+        .group-item:last-child { border-bottom: none; }
+        .group-item:hover { background: var(--bg); }
+        .group-icon { width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, var(--primary), #6366f1); display: flex; align-items: center; justify-content: center; font-size: 18px; color: #fff; flex-shrink: 0; }
+        .group-name { font-size: 14px; font-weight: 600; color: var(--text); }
+        .group-members { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+        /* ACTIVITY LOG */
+        .activity-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--border); font-size: 13px; color: var(--text); }
+        .activity-item:last-child { border-bottom: none; }
+        .activity-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 4px; }
+
+        /* MODAL */
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+        .modal.open { display: flex; }
+        .modal-box { background: var(--card-bg); border-radius: 16px; width: 460px; max-width: 95vw; box-shadow: 0 8px 32px rgba(0,0,0,0.2); overflow: hidden; }
+        .modal-header { padding: 18px 22px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+        .modal-title { font-size: 16px; font-weight: 700; color: var(--text); }
+        .modal-close { background: none; border: none; font-size: 20px; cursor: pointer; color: var(--text-muted); }
+        .modal-body { padding: 20px 22px; }
+        .modal-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); padding: 0 22px; }
+        .modal-tab { padding: 10px 14px; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--text-muted); border-bottom: 2px solid transparent; border: none; background: none; }
+        .modal-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+        .modal-tab-content { display: none; padding: 16px 22px; }
+        .modal-tab-content.active { display: block; }
+
+        /* SETTINGS ROW */
+        .setting-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border); }
+        .setting-row:last-child { border-bottom: none; }
+        .setting-label { font-size: 14px; color: var(--text); font-weight: 500; }
+        .setting-desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+        /* SWITCH */
+        .switch { position: relative; display: inline-block; width: 44px; height: 24px; flex-shrink: 0; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; inset: 0; background: #ccc; border-radius: 34px; transition: .3s; }
+        .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: .3s; }
+        input:checked + .slider { background: var(--primary); }
+        input:checked + .slider:before { transform: translateX(20px); }
+
+        /* THEME SWATCHES */
+        .theme-grid { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+        .theme-swatch { width: 32px; height: 32px; border-radius: 50%; cursor: pointer; border: 3px solid transparent; transition: transform 0.2s, border-color 0.2s; box-shadow: 0 1px 4px rgba(0,0,0,0.2); }
+        .theme-swatch.selected { border-color: var(--text); transform: scale(1.15); }
+
+        /* FRIEND REQUEST BUBBLE */
+        .req-bubble { background: rgba(0,0,0,0.07); border-radius: 10px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+        .req-bubble:last-child { margin-bottom: 0; }
+        .req-actions { display: flex; gap: 6px; margin-left: auto; }
+        .req-btn { padding: 5px 10px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer; border: none; }
+        .req-btn.accept { background: var(--primary); color: #fff; }
+        .req-btn.reject { background: #ef4444; color: #fff; }
+
+        /* EMPTY STATE */
+        .empty-state { padding: 28px; text-align: center; color: var(--text-muted); }
+        .empty-state i { font-size: 36px; margin-bottom: 10px; opacity: 0.4; }
+        .empty-state p { font-size: 13px; }
+
+        /* WARNING BANNER */
+        .warning-banner { background: #fef3c7; border: 1px solid #fbbf24; border-radius: 12px; padding: 12px 16px; display: flex; align-items: center; gap: 10px; margin-bottom: 16px; font-size: 13px; color: #92400e; }
+
+        /* SCROLLBAR */
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+
+        /* SERVER HEALTH */
+        .health-bar-wrap { margin-top: 6px; background: var(--border); border-radius: 4px; height: 6px; overflow: hidden; }
+        .health-bar { height: 100%; border-radius: 4px; background: var(--primary); transition: width 0.5s; }
+
+        /* TAB HIDDEN */
+        [data-tab-hidden="true"] { display: none !important; }
+
+        /* TOP NAV */
+        .top-nav { position: sticky; top: 0; z-index: 100; background: var(--card-bg); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 4px; padding: 0 28px; overflow-x: auto; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        .top-nav::-webkit-scrollbar { height: 0; }
+        .nav-tab { padding: 14px 18px; font-size: 13px; font-weight: 600; color: var(--text-muted); cursor: pointer; border: none; background: none; border-bottom: 3px solid transparent; white-space: nowrap; display: flex; align-items: center; gap: 7px; transition: color 0.2s, border-color 0.2s; }
+        .nav-tab:hover { color: var(--text); }
+        .nav-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+        .nav-tab .tab-badge { background: #ef4444; color: #fff; border-radius: 10px; font-size: 10px; padding: 1px 5px; font-weight: 700; }
+
+        /* RESPONSIVE */
+        @media (max-width: 768px) {
+            .panel-wrapper { flex-direction: column; height: auto; }
+            .sidebar { width: 100%; }
+            .main-inner { padding: 16px; }
+            .personal-stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .profile-card { flex-direction: column; }
+            .top-nav { padding: 0 12px; }
+            .nav-tab { padding: 12px 12px; font-size: 12px; }
+        }
+    </style>
+</head>
+<body>
+<div class="panel-wrapper">
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <img id="sidebarAvatar" class="sidebar-avatar" src="" onerror="this.src='https://ui-avatars.com/api/?name=U'">
+            <div>
+                <div id="sidebarName" class="sidebar-name">...</div>
+                <div class="sidebar-role"><span class="sidebar-online"></span><span id="sidebarRole">Üye</span></div>
+            </div>
+        </div>
+        <div class="menu-section-label">Ana Menü</div>
+        <a id="chatLink" href="#" class="menu-item"><i class="fas fa-comments"></i> Sohbet</a>
+        <a id="userPanelLink" href="#" class="menu-item"><i class="fas fa-user-circle"></i> Profilim</a>
+        <hr class="menu-divider">
+        <div class="menu-section-label">Yönetim</div>
+        <a id="adminLink" href="#" class="menu-item" style="display:none;"><i class="fas fa-user-shield"></i> Admin Paneli</a>
+        <a id="moderatorLink" href="#" class="menu-item" style="display:none;"><i class="fas fa-glasses"></i> Moderatör Paneli</a>
+        <a id="founderLink" href="#" class="menu-item" style="display:none;"><i class="fas fa-chess-king"></i> Kurucu Paneli</a>
+        <hr class="menu-divider">
+        <div class="menu-section-label">Hesap</div>
+        <a id="changePasswordLink" href="#" class="menu-item"><i class="fas fa-key"></i> Şifre Değiştir</a>
+        <button class="menu-item" onclick="openSettings()"><i class="fas fa-cog"></i> Dashboard Ayarları</button>
+        <button class="menu-item" onclick="logout()" style="margin-top:auto; border-top:1px solid rgba(255,255,255,0.12);"><i class="fas fa-sign-out-alt"></i> Çıkış Yap</button>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-content">
+        <!-- TOP NAV TABS -->
+        <div class="top-nav">
+            <button class="nav-tab active" onclick="switchTab('genel', this)" data-tab="genel">
+                <i class="fas fa-home"></i> Genel
+            </button>
+            <button class="nav-tab" onclick="switchTab('sosyal', this)" data-tab="sosyal">
+                <i class="fas fa-users"></i> Sosyal <span id="tabBadgeSosyal" class="tab-badge" style="display:none;"></span>
+            </button>
+            <button class="nav-tab" onclick="switchTab('bildirimler', this)" data-tab="bildirimler">
+                <i class="fas fa-bell"></i> Bildirimler <span id="tabBadgeBildirimler" class="tab-badge" style="display:none;"></span>
+            </button>
+            <button class="nav-tab" onclick="switchTab('paneller', this)" data-tab="paneller">
+                <i class="fas fa-th-large"></i> Paneller
+            </button>
+            <button class="nav-tab" id="tabYonetim" onclick="switchTab('yonetim', this)" data-tab="yonetim" style="display:none;">
+                <i class="fas fa-cogs"></i> Yönetim
+            </button>
+        </div>
+
+        <div class="main-inner">
+
+            <!-- Warning Banner -->
+            <div id="warningBanner" class="warning-banner" style="display:none;">
+                <i class="fas fa-exclamation-triangle"></i>
+                <span id="warningText">Hesabınızda uyarı bulunmaktadır.</span>
+            </div>
+
+            <!-- Profil Kartı -->
+            <div id="sectionProfile" class="section">
+                <div class="card-box">
+                    <div class="profile-card">
+                        <div class="profile-avatar-wrap">
+                            <img id="profileAvatar" class="profile-avatar" src="" onerror="this.src='https://ui-avatars.com/api/?name=U&size=80'">
+                            <div class="profile-online-dot"></div>
+                        </div>
+                        <div class="profile-info">
+                            <div class="profile-name"><span id="profileName"></span> <span id="profileEmoji"></span></div>
+                            <div id="profileRole" class="profile-role">Üye</div>
+                            <div id="profileBio" class="profile-bio">Yükleniyor...</div>
+                            <div class="profile-meta">
+                                <span><i class="fas fa-calendar-alt"></i> <span id="profileJoinDate">—</span></span>
+                                <span><i class="fas fa-clock"></i> <span id="profileLastSeen">—</span></span>
+                            </div>
+                            <div class="profile-actions">
+                                <button class="btn-sm btn-primary" id="editProfileBtn" onclick="window.location.href=document.getElementById('userPanelLink').href"><i class="fas fa-edit"></i> Profili Düzenle</button>
+                                <button class="btn-sm btn-outline" onclick="window.location.href=document.getElementById('chatLink').href"><i class="fas fa-comments"></i> Sohbete Git</button>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Kişisel İstatistikler -->
+                    <div id="personalStatsGrid" class="personal-stats-grid" style="border-top:1px solid var(--border);">
+                        <div class="personal-stat-item">
+                            <div class="personal-stat-num" id="statMyMessages">—</div>
+                            <div class="personal-stat-label">Mesaj</div>
+                        </div>
+                        <div class="personal-stat-item">
+                            <div class="personal-stat-num" id="statMyFriends">—</div>
+                            <div class="personal-stat-label">Arkadaş</div>
+                        </div>
+                        <div class="personal-stat-item">
+                            <div class="personal-stat-num" id="statMyGroups">—</div>
+                            <div class="personal-stat-label">Grup</div>
+                        </div>
+                        <div class="personal-stat-item">
+                            <div class="personal-stat-num" id="statPendingReqs">—</div>
+                            <div class="personal-stat-label">Bekleyen İstek</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Genel İstatistikler (Admin/Mod görür) -->
+            <div id="sectionGeneralStats" class="section" style="display:none;">
+                <div class="section-header">
+                    <div class="section-title"><i class="fas fa-chart-bar"></i> Sistem İstatistikleri</div>
+                </div>
+                <div class="stats-grid">
+                    <div id="cardTotalUsers" class="stat-card">
+                        <div class="stat-icon" style="background:#e3f2fd;color:#1976d2;"><i class="fas fa-users"></i></div>
+                        <div class="stat-info"><h3 id="statTotalUsers">...</h3><p>Toplam Kullanıcı</p></div>
+                    </div>
+                    <div id="cardOnlineUsers" class="stat-card">
+                        <div class="stat-icon" style="background:#e8f5e9;color:#2e7d32;"><i class="fas fa-circle"></i></div>
+                        <div class="stat-info"><h3 id="statOnlineUsers">...</h3><p>Çevrimiçi</p></div>
+                    </div>
+                    <div id="cardTotalGroups" class="stat-card">
+                        <div class="stat-icon" style="background:#fff3e0;color:#f57c00;"><i class="fas fa-layer-group"></i></div>
+                        <div class="stat-info"><h3 id="statTotalGroups">...</h3><p>Toplam Grup</p></div>
+                    </div>
+                </div>
+                <!-- Sunucu Sağlığı -->
+                <div id="serverHealthSection" style="display:none;">
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon" style="background:#ffebee;color:#c62828;"><i class="fas fa-memory"></i></div>
+                            <div class="stat-info">
+                                <h3 id="healthMemory">%0</h3><p>RAM Kullanımı</p>
+                                <div class="health-bar-wrap" style="margin-top:6px;"><div id="healthBar" class="health-bar" style="width:0%;"></div></div>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon" style="background:#e0f7fa;color:#006064;"><i class="fas fa-clock"></i></div>
+                            <div class="stat-info"><h3 id="healthUptime">0s</h3><p>Çalışma Süresi</p></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hızlı Erişim Panelleri -->
+            <div id="panelAccessSection" style="display:none;" class="section">
+                <div class="section-header">
+                    <div class="section-title"><i class="fas fa-th"></i> Hızlı Erişim</div>
+                </div>
+                <div class="stats-grid" id="quickAccessGrid">
+                    <div id="cardAdminPanel" class="stat-card clickable color-card" style="background:#111b21;display:none;" onclick="window.location.href=document.getElementById('adminLink').href">
+                        <div class="stat-icon" style="background:rgba(255,255,255,0.1);color:#fff;"><i class="fas fa-user-shield"></i></div>
+                        <div class="stat-info"><h3>Admin Paneli</h3><p>Sistem Yönetimi</p></div>
+                    </div>
+                    <div id="cardModeratorPanel" class="stat-card clickable color-card" style="background:#607d8b;display:none;" onclick="window.location.href=document.getElementById('moderatorLink').href">
+                        <div class="stat-icon" style="background:rgba(255,255,255,0.1);color:#fff;"><i class="fas fa-glasses"></i></div>
+                        <div class="stat-info"><h3>Moderatör Paneli</h3><p>İçerik Yönetimi</p></div>
+                    </div>
+                    <div id="cardStaffPanel" class="stat-card clickable color-card" style="background:#5d4037;display:none;" onclick="window.location.href='/staff?username='+encodeURIComponent(username)">
+                        <div class="stat-icon" style="background:rgba(255,255,255,0.15);color:#fff;"><i class="fas fa-id-badge"></i></div>
+                        <div class="stat-info"><h3>Personel Paneli</h3><p>Yetkili Alanı</p></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hızlı Admin İşlemleri -->
+            <div id="admin-actions-wrap" class="admin-actions section" style="display:none;">
+                <div class="section-header">
+                    <div class="section-title"><i class="fas fa-bolt"></i> Hızlı Admin İşlemleri</div>
+                </div>
+                <div class="card-box" style="padding:20px; display:flex; gap:16px; flex-wrap:wrap;">
+                    <div style="flex:1; min-width:200px;">
+                        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+                            <div>
+                                <div style="font-weight:600; font-size:14px; color:var(--text);">Bakım Modu</div>
+                                <div id="maintenanceStatus" style="font-size:12px; color:var(--text-muted); margin-top:2px;">Yükleniyor...</div>
+                            </div>
+                            <label class="switch"><input type="checkbox" id="maintenanceToggle"><span class="slider"></span></label>
+                        </div>
+                    </div>
+                    <div style="flex:1; min-width:200px;">
+                        <div style="font-weight:600; font-size:14px; color:var(--text); margin-bottom:8px;">Hızlı Duyuru</div>
+                        <div style="display:flex; gap:8px;">
+                            <input type="text" id="quickBroadcastInput" placeholder="Tüm kullanıcılara duyuru..." style="flex:1; padding:8px 12px; border-radius:8px; border:1.5px solid var(--border); background:var(--bg); color:var(--text); font-size:13px; outline:none;">
+                            <button id="sendQuickBroadcast" style="background:var(--primary); color:#fff; border:none; border-radius:8px; padding:0 14px; cursor:pointer;"><i class="fas fa-paper-plane"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hızlı Kullanıcı Ara -->
+            <div id="sectionQuickSearch" class="section">
+                <div class="section-header">
+                    <div class="section-title"><i class="fas fa-search"></i> Hızlı Sohbet Başlat</div>
+                </div>
+                <div class="card-box">
+                    <div class="search-bar">
+                        <input type="text" id="quickSearchInput" class="search-input" placeholder="Kullanıcı ara..." oninput="handleSearch(this.value)">
+                        <button class="btn-sm btn-primary" onclick="handleSearch(document.getElementById('quickSearchInput').value)"><i class="fas fa-search"></i></button>
+                    </div>
+                    <div id="searchResults" class="search-results"></div>
+                </div>
+            </div>
+
+            <!-- Bildirim Merkezi -->
+            <div id="sectionNotifications" class="section">
+                <div class="section-header">
+                    <div class="section-title"><i class="fas fa-bell"></i> Bildirimler</div>
+                    <span id="notifBadge" class="menu-badge" style="background:var(--primary); color:#fff; border-radius:10px; font-size:11px; padding:2px 8px; display:none;">0</span>
+                </div>
+                <div class="card-box" id="notifList">
+                    <div class="empty-state"><i class="fas fa-bell-slash"></i><p>Yeni bildirim yok</p></div>
+                </div>
+            </div>
+
+            <!-- Bekleyen Arkadaşlık İstekleri -->
+            <div id="sectionFriendRequests" class="section" style="display:none;">
+                <div class="section-header">
+                    <div class="section-title"><i class="fas fa-user-plus"></i> Arkadaşlık İstekleri</div>
+                </div>
+                <div class="card-box" id="friendRequestsList" style="padding:12px 16px;"></div>
+            </div>
+
+            <!-- Arkadaşlar -->
+            <div id="sectionFriends" class="section">
+                <div class="section-header">
+                    <div class="section-title"><i class="fas fa-users"></i> Arkadaşlarım</div>
+                    <span id="friendCountLabel" style="font-size:13px; color:var(--text-muted);"></span>
+                </div>
+                <div class="card-box">
+                    <div id="friendsList" class="friends-list">
+                        <div class="empty-state"><i class="fas fa-user-friends"></i><p>Henüz arkadaş yok</p></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Son Sohbetler -->
+            <div id="sectionRecentChats" class="section">
+                <div class="section-header">
+                    <div class="section-title"><i class="fas fa-comment-dots"></i> Son Sohbetler</div>
+                    <a id="chatLink2" href="#" class="section-action">Tümünü Gör</a>
+                </div>
+                <div class="card-box">
+                    <div id="recentChatsList">
+                        <div class="empty-state"><i class="fas fa-comments"></i><p>Henüz sohbet yok</p></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gruplarım -->
+            <div id="sectionGroups" class="section">
+                <div class="section-header">
+                    <div class="section-title"><i class="fas fa-layer-group"></i> Gruplarım</div>
+                </div>
+                <div class="card-box">
+                    <div id="groupsList">
+                        <div class="empty-state"><i class="fas fa-users"></i><p>Henüz grup yok</p></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Son Aktiviteler (Admin/Mod) -->
+            <div id="sectionActivities" class="section" style="display:none;">
+                <div class="section-header">
+                    <div class="section-title"><i class="fas fa-history"></i> Son Sistem Aktiviteleri</div>
+                </div>
+                <div class="card-box" id="activityLog">
+                    <div class="empty-state"><i class="fas fa-history"></i><p>Aktivite yok</p></div>
+                </div>
+            </div>
+
+            <!-- Son Kayıt Olanlar (Admin/Mod) -->
+            <div id="recentUsersSection" class="section" style="display:none;">
+                <div class="section-header">
+                    <div class="section-title"><i class="fas fa-user-clock"></i> Son Kayıt Olanlar</div>
+                </div>
+                <div class="card-box">
+                    <ul id="recentUsersList" class="friends-list" style="list-style:none;"></ul>
+                </div>
+            </div>
+
+        </div><!-- /main-inner -->
+    </div><!-- /main-content -->
+</div><!-- /panel-wrapper -->
+
+<!-- Dashboard Ayarları Modalı -->
+<div id="settingsModal" class="modal">
+    <div class="modal-box">
+        <div class="modal-header">
+            <div class="modal-title"><i class="fas fa-cog" style="color:var(--primary); margin-right:8px;"></i>Dashboard Ayarları</div>
+            <button class="modal-close" onclick="closeSettings()"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-tabs">
+            <button class="modal-tab active" onclick="switchSettingsTab('appearance', this)">Görünüm</button>
+            <button class="modal-tab" onclick="switchSettingsTab('widgets', this)">Widget'lar</button>
+            <button class="modal-tab" onclick="switchSettingsTab('theme', this)">Tema</button>
+        </div>
+        <div id="settingsTab-appearance" class="modal-tab-content active">
+            <div class="setting-row">
+                <div><div class="setting-label">Karanlık Mod</div><div class="setting-desc">Koyu arka plan</div></div>
+                <label class="switch"><input type="checkbox" id="settingDarkMode" onchange="toggleDarkMode(this.checked)"><span class="slider"></span></label>
+            </div>
+        </div>
+        <div id="settingsTab-widgets" class="modal-tab-content">
+            <div class="setting-row">
+                <div><div class="setting-label">Profil Kartı</div></div>
+                <label class="switch"><input type="checkbox" id="wProfile" checked><span class="slider"></span></label>
+            </div>
+            <div class="setting-row">
+                <div><div class="setting-label">Sistem İstatistikleri</div></div>
+                <label class="switch"><input type="checkbox" id="wStats" checked><span class="slider"></span></label>
+            </div>
+            <div class="setting-row">
+                <div><div class="setting-label">Hızlı Arama</div></div>
+                <label class="switch"><input type="checkbox" id="wSearch" checked><span class="slider"></span></label>
+            </div>
+            <div class="setting-row">
+                <div><div class="setting-label">Bildirimler</div></div>
+                <label class="switch"><input type="checkbox" id="wNotifs" checked><span class="slider"></span></label>
+            </div>
+            <div class="setting-row">
+                <div><div class="setting-label">Arkadaşlar</div></div>
+                <label class="switch"><input type="checkbox" id="wFriends" checked><span class="slider"></span></label>
+            </div>
+            <div class="setting-row">
+                <div><div class="setting-label">Son Sohbetler</div></div>
+                <label class="switch"><input type="checkbox" id="wChats" checked><span class="slider"></span></label>
+            </div>
+            <div class="setting-row">
+                <div><div class="setting-label">Gruplarım</div></div>
+                <label class="switch"><input type="checkbox" id="wGroups" checked><span class="slider"></span></label>
+            </div>
+            <div class="setting-row">
+                <div><div class="setting-label">Son Aktiviteler</div></div>
+                <label class="switch"><input type="checkbox" id="wActivity" checked><span class="slider"></span></label>
+            </div>
+            <div style="margin-top:14px; text-align:right;">
+                <button class="btn-sm btn-primary" onclick="saveWidgetSettings()">Kaydet</button>
+            </div>
+        </div>
+        <div id="settingsTab-theme" class="modal-tab-content">
+            <div style="margin-bottom:14px; font-size:13px; color:var(--text-muted);">Renk seç:</div>
+            <div class="theme-grid">
+                <div class="theme-swatch" style="background:#00a884;" data-color="#00a884" onclick="applyTheme('#00a884', this)"></div>
+                <div class="theme-swatch" style="background:#1976d2;" data-color="#1976d2" onclick="applyTheme('#1976d2', this)"></div>
+                <div class="theme-swatch" style="background:#7b1fa2;" data-color="#7b1fa2" onclick="applyTheme('#7b1fa2', this)"></div>
+                <div class="theme-swatch" style="background:#d32f2f;" data-color="#d32f2f" onclick="applyTheme('#d32f2f', this)"></div>
+                <div class="theme-swatch" style="background:#f57c00;" data-color="#f57c00" onclick="applyTheme('#f57c00', this)"></div>
+                <div class="theme-swatch" style="background:#e91e63;" data-color="#e91e63" onclick="applyTheme('#e91e63', this)"></div>
+                <div class="theme-swatch" style="background:#009688;" data-color="#009688" onclick="applyTheme('#009688', this)"></div>
+                <div class="theme-swatch" style="background:#3f51b5;" data-color="#3f51b5" onclick="applyTheme('#3f51b5', this)"></div>
+                <div class="theme-swatch" style="background:#607d8b;" data-color="#607d8b" onclick="applyTheme('#607d8b', this)"></div>
+                <div class="theme-swatch" style="background:#343a40;" data-color="#343a40" onclick="applyTheme('#343a40', this)"></div>
+                <div class="theme-swatch" style="background:#2e7d32;" data-color="#2e7d32" onclick="applyTheme('#2e7d32', this)"></div>
+                <div class="theme-swatch" style="background:#c62828;" data-color="#c62828" onclick="applyTheme('#c62828', this)"></div>
+            </div>
+            <div style="margin-top:16px;">
+                <label style="font-size:13px; color:var(--text-muted); display:block; margin-bottom:6px;">Özel renk:</label>
+                <input type="color" id="customThemeColor" style="width:100%; height:36px; border:none; border-radius:8px; cursor:pointer; padding:0;" onchange="applyTheme(this.value, null)">
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const username = urlParams.get('username');
+    if (!username) window.location.href = '/login';
+
+    const FOUNDERS = ['Arda Turan Özdemir', 'Sohbett Edelimm'];
+    const socket = io();
+    let allUsers = [];
+
+    // --- LINKS ---
+    document.getElementById('chatLink').href = '/?username=' + encodeURIComponent(username);
+    document.getElementById('chatLink2').href = '/?username=' + encodeURIComponent(username);
+    document.getElementById('userPanelLink').href = '/user-panel?username=' + encodeURIComponent(username);
+    document.getElementById('adminLink').href = '/admin?username=' + encodeURIComponent(username);
+    document.getElementById('moderatorLink').href = '/moderator?username=' + encodeURIComponent(username);
+    document.getElementById('founderLink').href = '/founder-panel?username=' + encodeURIComponent(username);
+    document.getElementById('changePasswordLink').href = '/change-password?username=' + encodeURIComponent(username);
+    document.getElementById('sidebarName').textContent = username;
+
+    // --- LOAD SETTINGS ---
+    function loadSettings() {
+        const dark = localStorage.getItem('dash_dark') === 'true';
+        const color = localStorage.getItem('dash_color') || '#00a884';
+        const widgets = JSON.parse(localStorage.getItem('dash_widgets') || '{}');
+
+        if (dark) { document.body.classList.add('dark-mode'); document.getElementById('settingDarkMode').checked = true; }
+        applyThemeColor(color);
+
+        const map = { wProfile: 'sectionProfile', wSearch: 'sectionQuickSearch', wNotifs: 'sectionNotifications', wFriends: 'sectionFriends', wChats: 'sectionRecentChats', wGroups: 'sectionGroups' };
+        for (const [key, secId] of Object.entries(map)) {
+            const el = document.getElementById(key);
+            if (el) el.checked = widgets[key] !== false;
+        }
+    }
+
+    function applyWidgetVisibility() {
+        const widgets = JSON.parse(localStorage.getItem('dash_widgets') || '{}');
+        const map = { wProfile: 'sectionProfile', wSearch: 'sectionQuickSearch', wNotifs: 'sectionNotifications', wFriends: 'sectionFriends', wChats: 'sectionRecentChats', wGroups: 'sectionGroups' };
+        for (const [key, secId] of Object.entries(map)) {
+            const sec = document.getElementById(secId);
+            if (sec) sec.style.display = widgets[key] === false ? 'none' : '';
+        }
+    }
+
+    function saveWidgetSettings() {
+        const keys = ['wProfile','wSearch','wNotifs','wFriends','wChats','wGroups','wActivity','wStats'];
+        const widgets = {};
+        keys.forEach(k => {
+            const el = document.getElementById(k);
+            if (el) widgets[k] = el.checked;
+        });
+        localStorage.setItem('dash_widgets', JSON.stringify(widgets));
+        applyWidgetVisibility();
+        closeSettings();
+    }
+
+    function toggleDarkMode(on) {
+        document.body.classList.toggle('dark-mode', on);
+        localStorage.setItem('dash_dark', on);
+    }
+
+    function applyThemeColor(color) {
+        document.documentElement.style.setProperty('--primary', color);
+        document.documentElement.style.setProperty('--primary-dark', color);
+        document.querySelectorAll('.theme-swatch').forEach(s => s.classList.toggle('selected', s.dataset.color === color));
+        const cInput = document.getElementById('customThemeColor');
+        if (cInput) cInput.value = color;
+    }
+
+    function applyTheme(color, el) {
+        applyThemeColor(color);
+        localStorage.setItem('dash_color', color);
+    }
+
+    function openSettings() { document.getElementById('settingsModal').classList.add('open'); loadSettings(); }
+    function closeSettings() { document.getElementById('settingsModal').classList.remove('open'); }
+    function switchSettingsTab(tab, btn) {
+        document.querySelectorAll('.modal-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.modal-tab-content').forEach(t => t.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('settingsTab-' + tab)?.classList.add('active');
+    }
+    document.getElementById('settingsModal').addEventListener('click', e => { if (e.target === e.currentTarget) closeSettings(); });
+
+    // --- CHOICE DATA (admin/mod istatistikler) ---
+    fetch('/api/choice-data?username=' + encodeURIComponent(username))
+        .then(r => r.json())
+        .then(data => {
+            const isAdmin = data.isAdmin;
+            const isMod = data.isModerator;
+
+            if (isAdmin || isMod) {
+                document.getElementById('tabYonetim').style.display = '';
+                document.getElementById('sectionGeneralStats').style.display = '';
+                document.getElementById('statTotalUsers').textContent = data.stats.totalUsers;
+                document.getElementById('statOnlineUsers').textContent = data.stats.onlineUsers;
+                document.getElementById('statTotalGroups').textContent = data.stats.totalGroups;
+
+                document.getElementById('panelAccessSection').style.display = '';
+                if (isAdmin) {
+                    document.getElementById('cardAdminPanel').style.display = '';
+                    document.getElementById('adminLink').style.display = '';
+                    document.querySelector('.admin-actions').style.display = '';
+                    document.getElementById('sectionActivities').style.display = '';
+                    if (data.serverHealth) {
+                        document.getElementById('serverHealthSection').style.display = '';
+                        const pct = Math.round(data.serverHealth.memoryUsage);
+                        document.getElementById('healthMemory').textContent = '%' + pct;
+                        document.getElementById('healthBar').style.width = pct + '%';
+                        const uptime = Math.floor(data.serverHealth.uptime);
+                        document.getElementById('healthUptime').textContent = Math.floor(uptime/3600) + 's ' + Math.floor((uptime%3600)/60) + 'dk';
+                    }
+                    document.getElementById('cardTotalUsers').style.cursor = 'pointer';
+                    document.getElementById('cardTotalUsers').onclick = () => window.location.href = `/admin?username=${encodeURIComponent(username)}&section=users`;
+                    document.getElementById('cardOnlineUsers').onclick = () => window.location.href = `/admin?username=${encodeURIComponent(username)}&section=users`;
+                    document.getElementById('cardTotalGroups').onclick = () => window.location.href = `/admin?username=${encodeURIComponent(username)}&section=groups`;
+
+                    // Maintenance
+                    const mt = document.getElementById('maintenanceToggle');
+                    const ms = document.getElementById('maintenanceStatus');
+                    mt.checked = data.maintenanceMode;
+                    ms.textContent = data.maintenanceMode ? 'Bakım modu aktif.' : 'Sistem normal çalışıyor.';
+                    ms.style.color = data.maintenanceMode ? '#ef4444' : '#22c55e';
+                    mt.onchange = function() {
+                        const on = this.checked;
+                        if (confirm(`Bakım modunu ${on ? 'AÇMAK' : 'KAPATMAK'} istediğinize emin misiniz?`)) { socket.emit('admin set maintenance mode', on); }
+                        else { this.checked = !on; }
+                    };
+                    document.getElementById('sendQuickBroadcast').onclick = () => {
+                        const msg = document.getElementById('quickBroadcastInput').value.trim();
+                        if (msg && confirm('Tüm kullanıcılara gönderilsin mi?')) { socket.emit('admin broadcast', msg); document.getElementById('quickBroadcastInput').value = ''; }
+                    };
+                }
+                if (isMod && !isAdmin) {
+                    document.getElementById('moderatorLink').style.display = '';
+                    document.getElementById('cardModeratorPanel').style.display = '';
+                    document.getElementById('cardStaffPanel').style.display = '';
+                }
+                if (isMod) {
+                    document.getElementById('cardModeratorPanel').style.display = '';
+                    document.getElementById('cardStaffPanel').style.display = '';
+                    document.getElementById('moderatorLink').style.display = '';
+                    // Son aktiviteler
+                    const actLog = document.getElementById('activityLog');
+                    actLog.innerHTML = '';
+                    if (data.recentLogs?.length) {
+                        data.recentLogs.forEach(log => {
+                            const colors = { INFO: '#3b82f6', WARN: '#f59e0b', ERROR: '#ef4444' };
+                            actLog.innerHTML += `<div class="activity-item"><div class="activity-dot" style="background:${colors[log.level]||'#9ca3af'};"></div><div>${log.message}</div></div>`;
+                        });
+                    } else {
+                        actLog.innerHTML = '<div class="empty-state"><i class="fas fa-history"></i><p>Aktivite yok</p></div>';
+                    }
+                    // Son kayıt olanlar
+                    if (data.recentUsers?.length) {
+                        document.getElementById('recentUsersSection').style.display = '';
+                        const ul = document.getElementById('recentUsersList');
+                        ul.innerHTML = data.recentUsers.map(u => {
+                            const av = u.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(u.username)}&background=random`;
+                            const d = new Date(u.registeredAt).toLocaleDateString('tr-TR', {day:'numeric',month:'long'});
+                            return `<li class="friend-item" onclick="window.location.href='/?username=${encodeURIComponent(username)}&with=${encodeURIComponent(u.username)}'">
+                                <img class="friend-avatar" src="${av}" onerror="this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(u.username)}&background=random'">
+                                <div><div class="friend-name">${u.username}</div><div class="friend-status">Kayıt: ${d}</div></div>
+                            </li>`;
+                        }).join('');
+                    }
+                }
+            }
+
+            // Kurucu kartları
+            if (FOUNDERS.includes(username)) {
+                document.getElementById('panelAccessSection').style.display = '';
+                document.getElementById('founderLink').style.display = '';
+                const grid = document.getElementById('quickAccessGrid');
+                if (!document.getElementById('cardFounderPanel')) {
+                    grid.insertAdjacentHTML('afterbegin', `
+                        <div id="cardFounderPanel" class="stat-card clickable color-card" style="background:#4f8ef7;" onclick="window.location.href='/founder-panel?username='+encodeURIComponent(username)">
+                            <div class="stat-icon" style="background:rgba(255,255,255,0.2);color:#fff;"><i class="fas fa-chess-king"></i></div>
+                            <div class="stat-info"><h3>Kurucu Paneli</h3><p>Sistem Sahibi</p></div>
+                        </div>
+                        <div class="stat-card clickable color-card" style="background:#e53e3e;" onclick="window.location.href='/custom?username='+encodeURIComponent(username)">
+                            <div class="stat-icon" style="background:rgba(255,255,255,0.2);color:#fff;"><i class="fas fa-heart"></i></div>
+                            <div class="stat-info"><h3>Sevgili Özel</h3><p>Kişisel Alan</p></div>
+                        </div>
+                    `);
+                }
+            }
+
+            // Tüm kullanıcılar için Kullanıcı Paneli ve Dashboard
+            if (!document.getElementById('cardUserPanel')) {
+                const grid = document.getElementById('quickAccessGrid');
+                document.getElementById('panelAccessSection').style.display = '';
+                grid.insertAdjacentHTML('beforeend', `
+                    <div id="cardUserPanel" class="stat-card clickable color-card" style="background:#1976d2;" onclick="window.location.href='/user-panel?username='+encodeURIComponent(username)">
+                        <div class="stat-icon" style="background:rgba(255,255,255,0.2);color:#fff;"><i class="fas fa-user-circle"></i></div>
+                        <div class="stat-info"><h3>Kullanıcı Paneli</h3><p>Profil & Ayarlar</p></div>
+                    </div>
+                `);
+            }
+        })
+        .catch(err => console.error('choice-data hatası:', err));
+
+    // --- USER DATA (profil, arkadaşlar, sohbetler, gruplar) ---
+    fetch('/api/dashboard-user-data?username=' + encodeURIComponent(username))
+        .then(r => r.json())
+        .then(data => {
+            if (!data || !data.profile) return;
+            const p = data.profile;
+
+            // Sidebar avatar
+            const av = p.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(username)}&background=random`;
+            document.getElementById('sidebarAvatar').src = av;
+            document.getElementById('profileAvatar').src = av;
+            document.getElementById('sidebarAvatar').onerror = () => document.getElementById('sidebarAvatar').src = `https://ui-avatars.com/api/?name=${encodeURIComponent(username)}&background=random`;
+            document.getElementById('profileAvatar').onerror = () => document.getElementById('profileAvatar').src = `https://ui-avatars.com/api/?name=${encodeURIComponent(username)}&background=random`;
+
+            document.getElementById('profileName').textContent = username;
+            document.getElementById('profileEmoji').textContent = p.statusEmoji || '';
+            document.getElementById('profileBio').textContent = p.about || 'Hakkında bilgi yok.';
+            document.getElementById('profileJoinDate').textContent = p.registeredAt ? new Date(p.registeredAt).toLocaleDateString('tr-TR', {day:'numeric',month:'long',year:'numeric'}) : '—';
+            document.getElementById('profileLastSeen').textContent = p.lastSeen ? new Date(p.lastSeen).toLocaleString('tr-TR', {hour:'2-digit',minute:'2-digit',day:'numeric',month:'short'}) : 'Bilinmiyor';
+
+            // Rol badge
+            const roles = p.roles || [];
+            let roleTxt = 'Üye';
+            if (roles.includes('founder')) roleTxt = 'Kurucu';
+            else if (roles.includes('admin')) roleTxt = 'Admin';
+            else if (roles.includes('moderator')) roleTxt = 'Moderatör';
+            else if (roles.includes('staff')) roleTxt = 'Personel';
+            document.getElementById('profileRole').textContent = roleTxt;
+            document.getElementById('sidebarRole').textContent = roleTxt;
+
+            // İstatistikler
+            document.getElementById('statMyMessages').textContent = data.stats.messageCount;
+            document.getElementById('statMyFriends').textContent = data.stats.friendCount;
+            document.getElementById('statMyGroups').textContent = data.stats.groupCount;
+            document.getElementById('statPendingReqs').textContent = data.stats.pendingRequests;
+
+            // Tab badge'leri güncelle
+            updateTabBadges(data.stats.pendingRequests, p.warnings);
+
+            // Uyarı banner
+            if (p.warnings > 0) {
+                document.getElementById('warningBanner').style.display = 'flex';
+                document.getElementById('warningText').textContent = `Hesabınızda ${p.warnings} uyarı bulunmaktadır. Lütfen kurallara uyunuz.`;
+            }
+
+            // Bildirimler
+            const notifs = [];
+            if (data.stats.pendingRequests > 0) notifs.push({ icon: 'fa-user-plus', bg: '#e3f2fd', color: '#1976d2', text: `${data.stats.pendingRequests} yeni arkadaşlık isteği var`, sub: 'Arkadaşlık istekleri bölümünden kabul edebilirsiniz.' });
+            if (p.warnings > 0) notifs.push({ icon: 'fa-exclamation-triangle', bg: '#fef3c7', color: '#f59e0b', text: `${p.warnings} aktif uyarı`, sub: 'Kurallara uymaya devam edin.' });
+            const notifList = document.getElementById('notifList');
+            if (notifs.length > 0) {
+                document.getElementById('notifBadge').textContent = notifs.length;
+                document.getElementById('notifBadge').style.display = '';
+                notifList.innerHTML = notifs.map(n => `
+                    <div class="notif-item">
+                        <div class="notif-icon" style="background:${n.bg};color:${n.color};"><i class="fas ${n.icon}"></i></div>
+                        <div class="notif-text">${n.text}<span>${n.sub}</span></div>
+                    </div>`).join('');
+            }
+
+            // Arkadaşlık istekleri
+            if (data.pendingRequests?.length > 0) {
+                document.getElementById('sectionFriendRequests').style.display = '';
+                const reqList = document.getElementById('friendRequestsList');
+                reqList.innerHTML = data.pendingRequests.map(f => {
+                    const fav = f.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(f.username)}&background=random`;
+                    return `<div class="req-bubble">
+                        <img src="${fav}" style="width:36px;height:36px;border-radius:50%;object-fit:cover;" onerror="this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(f.username)}&background=random'">
+                        <span style="font-size:14px;font-weight:600;color:var(--text);">${f.username}</span>
+                        <div class="req-actions">
+                            <button class="req-btn accept" onclick="acceptFriend('${f.username}', this.closest('.req-bubble'))"><i class="fas fa-check"></i> Kabul</button>
+                            <button class="req-btn reject" onclick="rejectFriend('${f.username}', this.closest('.req-bubble'))"><i class="fas fa-times"></i> Reddet</button>
+                        </div>
+                    </div>`;
+                }).join('');
+            }
+
+            // Arkadaşlar
+            const friendsList = document.getElementById('friendsList');
+            document.getElementById('friendCountLabel').textContent = data.friends.length + ' arkadaş';
+            if (data.friends.length > 0) {
+                const onlineFriends = data.friends.filter(f => f.online);
+                const offlineFriends = data.friends.filter(f => !f.online);
+                const sorted = [...onlineFriends, ...offlineFriends];
+                friendsList.innerHTML = sorted.map(f => {
+                    const fav = f.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(f.username)}&background=random`;
+                    return `<div class="friend-item" onclick="window.location.href='/?username=${encodeURIComponent(username)}&with=${encodeURIComponent(f.username)}'">
+                        <div class="friend-avatar-wrap">
+                            <img class="friend-avatar" src="${fav}" onerror="this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(f.username)}&background=random'">
+                            <div class="friend-dot ${f.online ? 'online' : 'offline'}"></div>
+                        </div>
+                        <div>
+                            <div class="friend-name">${f.username}</div>
+                            <div class="friend-status">${f.online ? '<span style="color:#4ade80;">● Çevrimiçi</span>' : (f.about || 'Çevrimdışı')}</div>
+                        </div>
+                        <div class="friend-action">
+                            <button class="icon-btn" title="Mesaj Gönder" onclick="event.stopPropagation(); window.location.href='/?username=${encodeURIComponent(username)}&with=${encodeURIComponent(f.username)}'"><i class="fas fa-comment"></i></button>
+                        </div>
+                    </div>`;
+                }).join('');
+            }
+
+            // Son sohbetler
+            const chatsList = document.getElementById('recentChatsList');
+            if (data.recentChats?.length > 0) {
+                chatsList.innerHTML = data.recentChats.map(c => {
+                    const cav = c.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(c.username)}&background=random`;
+                    const timeStr = c.time ? new Date(c.time).toLocaleTimeString('tr-TR', {hour:'2-digit',minute:'2-digit'}) : '';
+                    return `<div class="chat-item" onclick="window.location.href='/?username=${encodeURIComponent(username)}&with=${encodeURIComponent(c.username)}'">
+                        <img class="chat-avatar" src="${cav}" onerror="this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(c.username)}&background=random'">
+                        <div class="chat-info">
+                            <div class="chat-name">${c.username} ${c.online ? '<span style="color:#4ade80;font-size:11px;">●</span>' : ''}</div>
+                            <div class="chat-preview">${c.lastMsg || '...'}</div>
+                        </div>
+                        <div class="chat-time">${timeStr}</div>
+                    </div>`;
+                }).join('');
+            }
+
+            // Gruplar
+            const groupsList = document.getElementById('groupsList');
+            if (data.groups?.length > 0) {
+                groupsList.innerHTML = data.groups.map(g => `
+                    <div class="group-item" onclick="window.location.href='/?username=${encodeURIComponent(username)}&group=${encodeURIComponent(g.id)}'">
+                        <div class="group-icon"><i class="fas fa-users"></i></div>
+                        <div>
+                            <div class="group-name">${g.name}</div>
+                            <div class="group-members">${g.memberCount} üye</div>
+                        </div>
+                    </div>`).join('');
+            }
+        })
+        .catch(err => console.error('dashboard-user-data hatası:', err));
+
+    // --- ALL USERS (arama için) ---
+    fetch('/api/user-info/all-list?username=' + encodeURIComponent(username))
+        .catch(() => {});
+
+    // --- SEARCH ---
+    let searchTimeout;
+    function handleSearch(q) {
+        clearTimeout(searchTimeout);
+        const resultsEl = document.getElementById('searchResults');
+        if (!q.trim()) { resultsEl.innerHTML = ''; return; }
+        searchTimeout = setTimeout(() => {
+            socket.emit('search users', { query: q, requester: username });
+        }, 300);
+    }
+
+    socket.on('search results', (results) => {
+        const resultsEl = document.getElementById('searchResults');
+        if (!results?.length) { resultsEl.innerHTML = '<div class="empty-state" style="padding:12px;"><p>Kullanıcı bulunamadı</p></div>'; return; }
+        resultsEl.innerHTML = results.slice(0, 8).map(u => {
+            const av = u.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(u.username)}&background=random`;
+            return `<div class="search-result-item" onclick="window.location.href='/?username=${encodeURIComponent(username)}&with=${encodeURIComponent(u.username)}'">
+                <img class="search-result-avatar" src="${av}" onerror="this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(u.username)}&background=random'">
+                <div>
+                    <div class="search-result-name">${u.username}</div>
+                    <div class="search-result-status">${u.online ? '● Çevrimiçi' : 'Çevrimdışı'}</div>
+                </div>
+            </div>`;
+        }).join('');
+    });
+
+    // --- FRIEND ACTIONS ---
+    function acceptFriend(target, el) {
+        socket.emit('accept friend request', target);
+        el?.remove();
+        const sec = document.getElementById('sectionFriendRequests');
+        if (sec && !document.getElementById('friendRequestsList').children.length) sec.style.display = 'none';
+    }
+    function rejectFriend(target, el) {
+        socket.emit('reject friend request', target);
+        el?.remove();
+    }
+
+    // --- SOCKET ---
+    socket.on('connect', () => { socket.emit('join', username); });
+    socket.on('admin server settings', (s) => {
+        const mt = document.getElementById('maintenanceToggle');
+        const ms = document.getElementById('maintenanceStatus');
+        if (mt) { mt.checked = s.maintenanceMode; ms.textContent = s.maintenanceMode ? 'Bakım modu aktif.' : 'Sistem normal çalışıyor.'; ms.style.color = s.maintenanceMode ? '#ef4444' : '#22c55e'; }
+    });
+    socket.on('admin action success', msg => alert(msg));
+
+    // --- SITE DESIGN ---
+    fetch('/api/site-design').then(r => r.json()).then(d => {
+        document.title = (d.title || 'Dashboard') + ' - Dashboard';
+        const saved = localStorage.getItem('dash_color');
+        if (!saved) applyThemeColor(d.headerColor || '#00a884');
+    });
+
+    // --- LOGOUT ---
+    function logout() { localStorage.removeItem('lastChat'); window.location.href = '/login'; }
+
+    // --- TAB SİSTEMİ ---
+    const TAB_SECTIONS = {
+        genel:       ['sectionProfile', 'sectionQuickSearch'],
+        sosyal:      ['sectionFriendRequests', 'sectionFriends', 'sectionRecentChats', 'sectionGroups'],
+        bildirimler: ['sectionNotifications'],
+        paneller:    ['panelAccessSection', 'sectionGeneralStats'],
+        yonetim:     ['admin-actions-wrap', 'sectionActivities', 'recentUsersSection']
+    };
+
+    let currentTab = 'genel';
+
+    function switchTab(tab, btn) {
+        currentTab = tab;
+        // Tüm sekmeleri gizle
+        Object.values(TAB_SECTIONS).flat().forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.setAttribute('data-tab-hidden', 'true');
+        });
+        // Seçili sekmenin bölümlerini göster
+        (TAB_SECTIONS[tab] || []).forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.removeAttribute('data-tab-hidden');
+        });
+        // Tab butonlarını güncelle
+        document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+        if (btn) btn.classList.add('active');
+    }
+
+    function initTabs() {
+        // Tüm bölümleri başlangıçta kapat
+        Object.values(TAB_SECTIONS).flat().forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.setAttribute('data-tab-hidden', 'true');
+        });
+        // Genel sekmesini aç
+        switchTab('genel', document.querySelector('.nav-tab[data-tab="genel"]'));
+    }
+
+    // Yönetim sekmesi admin/mod için göster
+    function updateTabBadges(pendingReqs, warnings) {
+        const sosyalBadge = document.getElementById('tabBadgeSosyal');
+        const notifBadge2 = document.getElementById('tabBadgeBildirimler');
+        if (pendingReqs > 0) { sosyalBadge.textContent = pendingReqs; sosyalBadge.style.display = ''; }
+        const total = pendingReqs + (warnings > 0 ? 1 : 0);
+        if (total > 0) { notifBadge2.textContent = total; notifBadge2.style.display = ''; }
+    }
+
+    // --- INIT ---
+    loadSettings();
+    initTabs();
+</script>
+</body>
+</html>

@@ -1,0 +1,3712 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WhatsApp Klonu</title>
+    <link rel="icon" href="https://cdn-icons-png.flaticon.com/512/134/134914.png" type="image/png">
+    <!-- İkonlar için FontAwesome kütüphanesini ekliyoruz -->
+    <link rel="manifest" href="/manifest.json">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    <style>
+        /* --- GENEL AYARLAR --- */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: #d1d7db;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* --- ANA KONTEYNER --- */
+        .app-container {
+            display: flex;
+            width: 100%;
+            height: 100vh;
+            max-width: 1600px;
+            background-color: #fff;
+            box-shadow: 0 1px 1px 0 rgba(0,0,0,.06), 0 2px 5px 0 rgba(0,0,0,.2);
+            overflow: hidden;
+        }
+
+        /* --- SOL TARAF (KİŞİ LİSTESİ) --- */
+        .sidebar {
+            width: 30%;
+            border-right: 1px solid #e9edef;
+            display: flex;
+            flex-direction: column;
+            background-color: #fff;
+            position: relative;
+        }
+
+        .header {
+            background-color: #f0f2f5;
+            padding: 10px 16px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #e9edef;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: #dfe1e5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #fff;
+            font-size: 20px;
+        }
+
+        .user-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 50%;
+        }
+
+        .search-bar {
+            background-color: #fff;
+            padding: 8px 12px;
+            border-bottom: 1px solid #e9edef;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: none;
+            background-color: #f0f2f5;
+            outline: none;
+        }
+
+        .contact-list {
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .contact {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+            cursor: pointer;
+            border-bottom: 1px solid #f0f2f5;
+        }
+
+        .contact:hover {
+            background-color: #f5f6f6;
+        }
+
+        .contact-info {
+            margin-left: 15px;
+            flex: 1;
+        }
+
+        .contact-name {
+            font-size: 16px;
+            color: #111b21;
+            font-weight: 500;
+        }
+
+        .contact-header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            width: 100%;
+        }
+
+        .message-time-sidebar {
+            font-size: 12px;
+            color: #667781;
+            margin-left: 5px;
+        }
+
+        .last-message {
+            font-size: 13px;
+            color: #667781;
+            margin-top: 4px;
+        }
+
+        /* --- SAĞ TARAF (SOHBET PENCERESİ) --- */
+        .chat-area {
+            width: 70%;
+            display: flex;
+            flex-direction: column;
+            background-color: #f0f2f5;
+        }
+
+        #chat-interface {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            background-image: url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png');
+            background-color: #efeae2;
+        }
+
+        .chat-header {
+            background-color: #f0f2f5;
+            padding: 10px 16px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            border-bottom: 1px solid #e9edef;
+            position: relative;
+        }
+
+        /* Sohbet içi arama kutusu */
+        #chatSearchContainer {
+            display: none; /* Başlangıçta gizli */
+            margin-left: 10px;
+            flex: 1;
+        }
+
+        .messages-container {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Mesaj Baloncukları */
+        .message {
+            max-width: 65%;
+            padding: 8px 12px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            position: relative;
+            font-size: 14.2px;
+            line-height: 19px;
+            box-shadow: 0 1px 0.5px rgba(11,20,26,.13);
+        }
+
+        .message.incoming {
+            background-color: #fff;
+            align-self: flex-start;
+            border-top-left-radius: 0;
+        }
+
+        .message.outgoing {
+            background-color: #d9fdd3;
+            align-self: flex-end;
+            border-top-right-radius: 0;
+        }
+
+        .message-time {
+            font-size: 11px;
+            color: #667781;
+            margin-right: 3px;
+        }
+
+        .message-info {
+            float: right;
+            margin-top: 5px;
+            margin-left: 10px;
+            display: flex;
+            align-items: center;
+        }
+
+        .message-status {
+            font-size: 11px;
+            color: #8696a0; /* Gri (Okunmadı/İletildi) */
+        }
+        .message-status.read {
+            color: #53bdeb; /* Mavi (Okundu) */
+        }
+
+        .sender-name {
+            font-size: 12px;
+            font-weight: bold;
+            color: #e542a3; /* Rastgele bir renk */
+            display: block;
+            margin-bottom: 2px;
+        }
+
+        .chat-image {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 8px;
+            margin-top: 5px;
+            cursor: pointer;
+        }
+
+        /* Sesli mesaj oynatıcı */
+        audio {
+            max-width: 100%;
+            margin-top: 5px;
+        }
+
+        /* --- POPUP MENÜLER --- */
+        .emoji-picker, .plus-menu {
+            position: absolute;
+            bottom: 70px;
+            background: white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            border-radius: 8px;
+            padding: 10px;
+            display: none;
+            z-index: 100;
+        }
+
+        .emoji-picker {
+            left: 10px;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 10px;
+            font-size: 24px;
+            cursor: pointer;
+        }
+        .emoji-picker span:hover { transform: scale(1.2); }
+
+        .plus-menu {
+            left: 50px;
+            width: 180px;
+            flex-direction: column;
+        }
+        .plus-menu div {
+            padding: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            color: #41525d;
+        }
+        .plus-menu div:hover { background-color: #f0f2f5; }
+        .plus-menu i { margin-right: 15px; width: 20px; text-align: center; color: #54656f; }
+
+        /* Mesaj Yazma Alanı */
+        .chat-input-area {
+            background-color: #f0f2f5;
+            padding: 10px 16px;
+            display: flex;
+            flex-direction: column; /* Değişiklik: İçerikleri alt alta diz */
+        }
+        .input-row {
+            display: flex;
+            align-items: center;
+            width: 100%;
+        }
+
+        .input-box {
+            flex: 1;
+            padding: 12px;
+            border-radius: 8px;
+            border: none;
+            outline: none;
+            margin: 0 10px;
+            font-size: 15px;
+        }
+
+        .icon-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: #54656f;
+            font-size: 20px;
+            padding: 5px;
+        }
+        
+        /* Mobilde görünüm ayarı */
+        @media (max-width: 768px) {
+            body { background-color: #fff; display: block; height: 100%; overflow: hidden; }
+            .app-container { width: 100%; height: 100%; max-width: none; box-shadow: none; border-radius: 0; }
+            .sidebar { width: 100%; height: 100%; display: flex; border-right: none; }
+            .chat-area { width: 100%; height: 100%; display: none; position: fixed; top: 0; left: 0; z-index: 20; background-color: #f0f2f5; }
+            .chat-area.active { display: flex; flex-direction: column; }
+            .sidebar.hidden { display: none; }
+            .mobile-back-btn { display: block !important; margin-right: 10px; font-size: 24px; color: #54656f; cursor: pointer; padding: 5px; }
+            
+            /* Mobile specific adjustments */
+            .message { max-width: 85%; font-size: 15px; }
+            .chat-input-area { padding: 5px 8px; }
+            .input-box { padding: 10px; font-size: 16px; } /* Prevent zoom on iOS input focus */
+            .icon-btn { padding: 10px; font-size: 22px; }
+            
+            /* Modals on mobile */
+            .modal-content { width: 95%; max-width: 95%; }
+            .group-modal-body { width: 90% !important; }
+            
+            .header, .chat-header { padding: 5px 10px; height: 60px; }
+        }
+        .mobile-back-btn { display: none; }
+
+        /* --- MODAL (RESİM BÜYÜTME) --- */
+        .modal {
+            display: none; 
+            position: fixed; 
+            z-index: 1000; 
+            left: 0;
+            top: 0;
+            width: 100%; 
+            height: 100%; 
+            background-color: rgba(0,0,0,0.85); 
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            max-width: 90%;
+            max-height: 90%;
+            border-radius: 5px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+
+        .close {
+            position: absolute;
+            top: 20px;
+            right: 35px;
+            color: #f1f1f1;
+            font-size: 40px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* --- SAĞ TIK MENÜSÜ (SİLME İÇİN) --- */
+        .context-menu {
+            display: none;
+            position: absolute;
+            z-index: 2000;
+            background-color: #fff;
+            border-radius: 4px;
+            box-shadow: 0 2px 5px 0 rgba(0,0,0,.26);
+            padding: 5px 0;
+            min-width: 150px;
+        }
+        .context-menu-item { padding: 10px 20px; cursor: pointer; font-size: 14px; color: #4a4a4a; }
+        .context-menu-item:hover { background-color: #f0f0f0; }
+
+        /* --- YANITLAMA (REPLY) STİLLERİ --- */
+        .reply-preview-bar {
+            display: none; /* Başlangıçta gizli */
+            background-color: rgba(255,255,255,0.6);
+            padding: 8px 12px;
+            border-left: 4px solid #00a884;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            position: relative;
+            width: 100%;
+        }
+        .reply-preview-sender {
+            font-weight: bold;
+            color: #00a884;
+            font-size: 13px;
+            margin-bottom: 2px;
+        }
+        .reply-preview-content {
+            font-size: 13px;
+            color: #54656f;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .reply-close-btn {
+            position: absolute;
+            top: 8px;
+            right: 10px;
+            cursor: pointer;
+            color: #54656f;
+            font-size: 16px;
+        }
+        body.dark-mode .reply-preview-bar { background-color: rgba(32, 44, 51, 0.7); }
+        body.dark-mode .reply-preview-content { color: #d1d7db; }
+
+        /* --- GRUP OLUŞTURMA MODALI --- */
+        .group-modal-body {
+            background: white;
+            border-radius: 12px;
+            width: 780px;
+            max-width: 96vw;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            max-height: 90vh;
+        }
+        .gm-header {
+            background: #008069;
+            color: white;
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-shrink: 0;
+        }
+        .gm-header h3 { margin: 0; font-size: 17px; font-weight: 600; flex: 1; }
+        .gm-header .gm-close { cursor: pointer; font-size: 18px; opacity: 0.85; }
+        .gm-header .gm-close:hover { opacity: 1; }
+        .gm-body {
+            display: flex;
+            flex-direction: row;
+            flex: 1;
+            overflow: hidden;
+        }
+        .gm-left {
+            width: 340px;
+            flex-shrink: 0;
+            padding: 20px;
+            overflow-y: auto;
+            border-right: 1px solid #eee;
+        }
+        .gm-right {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+        .gm-footer { padding: 14px 20px; border-top: 1px solid #eee; display: flex; gap: 10px; flex-shrink: 0; }
+        .gm-avatar-wrap {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 18px;
+        }
+        .gm-avatar-btn {
+            width: 80px; height: 80px;
+            border-radius: 50%;
+            background: #008069;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; overflow: hidden; position: relative;
+            flex-shrink: 0;
+        }
+        .gm-avatar-btn img { width: 100%; height: 100%; object-fit: cover; }
+        .gm-avatar-btn .gm-cam { font-size: 28px; color: white; }
+        .gm-avatar-btn:hover::after {
+            content: ''; position: absolute; inset: 0;
+            background: rgba(0,0,0,0.25); border-radius: 50%;
+        }
+        .gm-input {
+            width: 100%; box-sizing: border-box;
+            border: none; border-bottom: 2px solid #ddd;
+            padding: 8px 0; font-size: 15px;
+            outline: none; margin-bottom: 16px;
+            background: transparent; color: #111;
+            transition: border-color 0.2s;
+        }
+        .gm-input:focus { border-color: #008069; }
+        .gm-textarea {
+            width: 100%; box-sizing: border-box;
+            border: none; border-bottom: 2px solid #ddd;
+            padding: 8px 0; font-size: 14px;
+            outline: none; margin-bottom: 16px;
+            background: transparent; color: #111;
+            resize: none; height: 56px; font-family: inherit;
+            transition: border-color 0.2s;
+        }
+        .gm-textarea:focus { border-color: #008069; }
+        .gm-label { font-size: 12px; color: #008069; font-weight: 600; margin-bottom: 4px; display: block; }
+        .gm-type-row { display: flex; gap: 10px; margin-bottom: 16px; }
+        .gm-type-btn {
+            flex: 1; padding: 10px; border-radius: 8px;
+            border: 2px solid #ddd; background: white;
+            cursor: pointer; font-size: 13px; font-weight: 500;
+            color: #555; text-align: center; transition: all 0.15s;
+        }
+        .gm-type-btn.active { border-color: #008069; background: #e9f5f3; color: #008069; }
+        .gm-type-btn i { display: block; font-size: 20px; margin-bottom: 4px; }
+        .gm-section-title {
+            font-size: 12px; color: #008069; font-weight: 600;
+            margin-bottom: 8px; margin-top: 4px;
+        }
+        .gm-search {
+            width: 100%; box-sizing: border-box;
+            border: 1px solid #ddd; border-radius: 20px;
+            padding: 8px 14px; font-size: 14px;
+            outline: none; margin-bottom: 10px;
+            background: #f5f5f5;
+        }
+        .gm-search:focus { border-color: #008069; background: white; }
+        .user-select-list {
+            max-height: 180px;
+            overflow-y: auto;
+            border: 1px solid #eee;
+            border-radius: 8px;
+        }
+        .user-select-item {
+            padding: 8px 12px;
+            border-bottom: 1px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            transition: background 0.1s;
+        }
+        .user-select-item:last-child { border-bottom: none; }
+        .user-select-item:hover { background: #f5f5f5; }
+        .user-select-item input { margin-right: 10px; accent-color: #008069; width: 16px; height: 16px; cursor: pointer; }
+        .user-select-item .usi-avatar {
+            width: 34px; height: 34px; border-radius: 50%;
+            background: #008069; display: flex; align-items: center;
+            justify-content: center; color: white; font-weight: 600;
+            font-size: 14px; margin-right: 10px; overflow: hidden; flex-shrink: 0;
+        }
+        .user-select-item .usi-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .user-select-item .usi-name { font-size: 14px; font-weight: 500; color: #111; }
+        .gm-selected-chips {
+            display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; min-height: 0;
+        }
+        .gm-chip {
+            background: #e9f5f3; color: #008069; border-radius: 20px;
+            padding: 4px 10px; font-size: 12px; font-weight: 500;
+            display: flex; align-items: center; gap: 5px;
+        }
+        .gm-chip .gm-chip-x { cursor: pointer; font-size: 13px; opacity: 0.7; }
+        .gm-chip .gm-chip-x:hover { opacity: 1; }
+        .gm-btn {
+            flex: 1; padding: 11px; border: none; border-radius: 8px;
+            font-size: 15px; font-weight: 600; cursor: pointer; transition: opacity 0.15s;
+        }
+        .gm-btn:hover { opacity: 0.88; }
+        .gm-btn-primary { background: #008069; color: white; }
+        .gm-btn-secondary { background: #eee; color: #555; }
+
+        /* Grup Ayarları Avatar */
+        .group-settings-avatar {
+            width: 100px; height: 100px; border-radius: 50%; background: #ccc; margin: 0 auto; 
+            overflow: hidden; cursor: pointer; position: relative; display: flex; justify-content: center; align-items: center;
+        }
+
+        /* --- ANKET MESAJI --- */
+        .poll-message {
+            padding: 5px;
+            min-width: 250px;
+        }
+        .poll-question {
+            font-weight: bold;
+            margin-bottom: 12px;
+            font-size: 16px;
+            color: #111b21;
+        }
+        .poll-option {
+            position: relative;
+            margin-bottom: 8px;
+            cursor: pointer;
+            border-radius: 12px;
+            border: 1px solid #e9edef;
+            overflow: hidden;
+        }
+        .poll-option-fill {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            background-color: rgba(0, 168, 132, 0.08);
+            z-index: 0;
+            transition: width 0.3s ease;
+        }
+        .poll-option-content {
+            position: relative;
+            z-index: 1;
+            padding: 10px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .poll-option-left {
+            display: flex;
+            align-items: center;
+            flex: 1;
+            margin-right: 10px;
+        }
+        .poll-checkbox {
+            width: 18px;
+            height: 18px;
+            border: 2px solid #8696a0;
+            border-radius: 50%;
+            margin-right: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .poll-option.voted .poll-checkbox {
+            background-color: #00a884;
+            border-color: #00a884;
+        }
+        .poll-checkbox i {
+            color: white;
+            font-size: 10px;
+            display: none;
+        }
+        .poll-option.voted .poll-checkbox i {
+            display: block;
+        }
+        .poll-option-text {
+            font-size: 14px;
+            color: #111b21;
+        }
+        .poll-option-right {
+            display: flex;
+            align-items: center;
+        }
+        .poll-avatars {
+            display: flex;
+            align-items: center;
+            margin-right: 8px;
+        }
+        .poll-avatar-img {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #fff;
+            margin-left: -8px;
+        }
+        .poll-avatar-img:first-child {
+            margin-left: 0;
+        }
+        .poll-vote-count {
+            font-size: 13px;
+            color: #54656f;
+        }
+        .poll-footer {
+            margin-top: 10px;
+            font-size: 12px;
+            color: #00a884;
+            cursor: pointer;
+            text-align: center;
+        }
+
+        /* Dark mode adjustments */
+        body.dark-mode .poll-question { color: #e9edef; }
+        body.dark-mode .poll-option { border-color: #2a3942; }
+        body.dark-mode .poll-option-fill { background-color: rgba(0, 168, 132, 0.2); }
+        body.dark-mode .poll-option-text { color: #e9edef; }
+        body.dark-mode .poll-checkbox { border-color: #8696a0; }
+        body.dark-mode .poll-avatar-img { border-color: #202c33; }
+        body.dark-mode .poll-vote-count { color: #8696a0; }
+        body.dark-mode .poll-footer { color: #00a884; }
+
+        /* --- MESAJ İÇİ YANIT GÖRÜNÜMÜ --- */
+        .message-reply-context {
+            background-color: rgba(0,0,0,0.05);
+            border-left: 4px solid #00a884;
+            border-radius: 4px;
+            padding: 5px 8px;
+            margin-bottom: 5px;
+            font-size: 12px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+        }
+        body.dark-mode .message-reply-context { background-color: rgba(255,255,255,0.1); }
+
+        /* --- REAKSİYONLAR (HOVER) --- */
+        .reaction-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%) scale(0.9);
+            background: white;
+            border-radius: 50%;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+            width: 30px;
+            height: 30px;
+            cursor: pointer;
+            font-size: 16px;
+            color: #54656f;
+            z-index: 10;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .reaction-btn:hover { background-color: #f0f2f5; }
+        .message:hover .reaction-btn { opacity: 1; visibility: visible; transform: translateY(-50%) scale(1); }
+        .message.outgoing .reaction-btn { left: -35px; }
+        .message.incoming .reaction-btn { right: -35px; }
+        
+        /* Gap fix: Mesaj ile buton arasındaki boşluğu doldur */
+        .reaction-btn::after {
+            content: '';
+            position: absolute;
+            top: -10px;
+            bottom: -10px;
+            width: 30px;
+        }
+        .message.outgoing .reaction-btn::after { left: 100%; }
+        .message.incoming .reaction-btn::after { right: 100%; }
+
+        .reaction-picker-popover {
+            position: absolute;
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            padding: 5px 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            z-index: 100;
+            top: -45px;
+            left: 0;
+            animation: popIn 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes popIn { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .reaction-option {
+            font-size: 22px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            user-select: none;
+        }
+        .reaction-option:hover { transform: scale(1.3); }
+        
+        .message-reactions-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin-top: 4px;
+            justify-content: flex-end;
+            min-height: 0; 
+        }
+        .message.incoming .message-reactions-container { justify-content: flex-start; }
+        
+        .reaction-bubble {
+            background: #fff;
+            border-radius: 12px;
+            padding: 2px 6px;
+            font-size: 11px;
+            box-shadow: 0 1px 1px rgba(0,0,0,0.1);
+            border: 1px solid #e9edef;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            color: #54656f;
+        }
+        .reaction-bubble.my-reaction {
+            background-color: #e7f8f4;
+            border-color: #00a884;
+            color: #00a884;
+        }
+        body.dark-mode .reaction-btn { background-color: #202c33; color: #8696a0; }
+        body.dark-mode .reaction-btn:hover { background-color: #2a3942; }
+        body.dark-mode .reaction-picker-popover { background-color: #202c33; }
+        body.dark-mode .reaction-bubble { background-color: #202c33; border-color: #2a3942; color: #8696a0; }
+        body.dark-mode .reaction-bubble.my-reaction { background-color: #003d31; border-color: #00a884; color: #00a884; }
+
+        /* --- KARANLIK MOD (DARK MODE) --- */
+        body.dark-mode { background-color: #090e11; color: #e9edef; }
+        body.dark-mode .app-container { background-color: #111b21; box-shadow: none; }
+        body.dark-mode .sidebar { background-color: #111b21; border-right: 1px solid #222d36; }
+        body.dark-mode .header, body.dark-mode .chat-header, body.dark-mode .chat-input-area { background-color: #202c33; border-bottom: 1px solid #222d36; }
+        body.dark-mode .search-bar { background-color: #111b21; border-bottom: 1px solid #222d36; }
+        body.dark-mode .search-input { background-color: #202c33; color: #e9edef; }
+        body.dark-mode .contact { border-bottom: 1px solid #222d36; }
+        body.dark-mode .contact:hover { background-color: #202c33; }
+        body.dark-mode .contact-name { color: #e9edef; }
+        body.dark-mode .last-message, body.dark-mode .message-time { color: #8696a0; }
+        body.dark-mode .chat-area { background-color: #0b141a; }
+        body.dark-mode #chat-interface { background-color: #0b141a; background-image: none; }
+        body.dark-mode .message.incoming { background-color: #202c33; color: #e9edef; }
+        body.dark-mode .message.outgoing { background-color: #005c4b; color: #e9edef; }
+        body.dark-mode .input-box { background-color: #2a3942; color: #e9edef; }
+        body.dark-mode .icon-btn { color: #8696a0; }
+        body.dark-mode .plus-menu, body.dark-mode .emoji-picker, body.dark-mode .group-modal-body, body.dark-mode .context-menu { background-color: #202c33; color: #e9edef; }
+        body.dark-mode .plus-menu div { color: #e9edef; }
+        body.dark-mode .plus-menu div:hover, body.dark-mode .context-menu-item:hover { background-color: #111b21; }
+        body.dark-mode .context-menu-item { color: #e9edef; }
+        body.dark-mode .user-select-list { border-color: #222d36; background: #1a2530; }
+        body.dark-mode .user-select-item { border-bottom: 1px solid #222d36; }
+        body.dark-mode .user-select-item:hover { background: #2a3942; }
+        body.dark-mode .gm-left { background: #202c33; border-color: #2a3942; }
+        body.dark-mode .gm-right { background: #202c33; }
+        body.dark-mode .gm-footer { background: #202c33; border-color: #2a3942; }
+        body.dark-mode .gm-input, body.dark-mode .gm-textarea { color: #e9edef; border-color: #3a4a55; }
+        body.dark-mode .gm-search { background: #2a3942; border-color: #3a4a55; color: #e9edef; }
+        body.dark-mode .gm-type-btn { background: #2a3942; border-color: #3a4a55; color: #aaa; }
+        body.dark-mode .gm-type-btn.active { background: #1a3330; border-color: #008069; color: #00a884; }
+        body.dark-mode .usi-name { color: #e9edef; }
+        body.dark-mode .gm-btn-secondary { background: #2a3942; color: #aaa; }
+        body.dark-mode h1, body.dark-mode h2, body.dark-mode h3, body.dark-mode h4 { color: #e9edef !important; }
+        body.dark-mode #welcome-screen { color: #e9edef !important; }
+        body.dark-mode #contactInfoName, body.dark-mode #contactInfoAbout { color: #e9edef !important; }
+        .ci-row { display:flex; align-items:center; gap:14px; padding:10px 0; border-bottom:1px solid #f0f2f5; }
+        .ci-icon { width:20px; text-align:center; color:#667781; font-size:16px; flex-shrink:0; }
+        .ci-row-label { font-size:11px; color:#667781; margin-bottom:2px; }
+        .ci-row-value { font-size:14px; color:#111b21; font-weight:500; }
+        .ci-action-btn { width:100%; padding:12px; border:none; border-radius:10px; font-size:14px; font-weight:600; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; transition:opacity 0.15s; }
+        .ci-action-btn:hover { opacity:0.85; }
+        .ci-group-chip { background:#e9f5f3; color:#008069; border-radius:20px; padding:5px 12px; font-size:12px; font-weight:500; }
+        body.dark-mode .close { color: #8696a0; }
+        body.dark-mode .message-status { color: #8696a0; }
+        body.dark-mode .message-status.read { color: #53bdeb; }
+
+        /* --- AYARLAR MODALI STİLLERİ --- */
+        .settings-sidebar { background-color: #f0f2f5; border-right: 1px solid #ddd; }
+        .settings-tab { padding: 14px 20px; cursor: pointer; display: flex; align-items: center; color: #41525d; transition: background 0.2s; font-size: 14px; }
+        .settings-tab:hover { background-color: #e9edef; }
+        .settings-tab.active { background-color: #fff; color: #008069; font-weight: 600; border-left: 4px solid #008069; }
+        .settings-tab i { margin-right: 14px; width: 18px; text-align: center; font-size: 16px; }
+        .setting-section { padding: 28px; display: none; animation: fadeIn 0.2s; }
+        .setting-section.active { display: block; }
+        .wallpaper-option { width: 44px; height: 44px; border-radius: 50%; cursor: pointer; border: 3px solid transparent; display: inline-block; transition: transform 0.15s; }
+        .wallpaper-option:hover { transform: scale(1.1); }
+        .wallpaper-option.selected { border-color: #00a884; transform: scale(1.15); }
+        .s-field { padding: 14px 0; border-bottom: 1px solid #f0f2f5; }
+        .s-label { color: #008069; font-size: 13px; font-weight: 600; display: block; margin-bottom: 6px; }
+        .s-value { font-size: 16px; color: #111b21; padding-bottom: 4px; }
+        .s-hint { font-size: 12px; color: #667781; margin-top: 4px; }
+        .s-icon-btn { background: none; border: none; font-size: 17px; color: #54656f; cursor: pointer; padding: 4px 8px; border-radius: 50%; transition: background 0.15s; }
+        .s-icon-btn:hover { background: #f0f2f5; }
+        .s-select { width: 100%; padding: 9px 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; color: #111b21; background: #f9f9f9; outline: none; margin-top: 4px; }
+        .s-select:focus { border-color: #008069; }
+        .s-input { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; outline: none; background: #f9f9f9; }
+        .s-input:focus { border-color: #008069; background: #fff; }
+        .s-btn { padding: 10px 20px; border: none; border-radius: 8px; background: #008069; color: white; font-size: 14px; font-weight: 600; cursor: pointer; transition: opacity 0.15s; }
+        .s-btn:hover { opacity: 0.88; }
+        .s-toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .s-toggle { position: relative; display: inline-block; width: 44px; height: 24px; flex-shrink:0; }
+        .s-toggle input { opacity: 0; width: 0; height: 0; }
+        .s-toggle-slider { position: absolute; cursor: pointer; inset: 0; background: #ccc; border-radius: 24px; transition: 0.2s; }
+        .s-toggle-slider::before { content: ''; position: absolute; width: 18px; height: 18px; left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: 0.2s; }
+        .s-toggle input:checked + .s-toggle-slider { background: #008069; }
+        .s-toggle input:checked + .s-toggle-slider::before { transform: translateX(20px); }
+        body.dark-mode .settings-sidebar { background-color: #111b21; border-right: 1px solid #222d36; }
+        body.dark-mode .settings-tab { color: #e9edef; }
+        body.dark-mode .settings-tab:hover { background-color: #202c33; }
+        body.dark-mode .settings-tab.active { background-color: #2a3942; color: #00a884; }
+        body.dark-mode .settings-content-area { background: #202c33 !important; }
+        body.dark-mode .setting-section h2 { color: #e9edef !important; }
+        body.dark-mode .s-value { color: #e9edef; }
+        body.dark-mode .s-field { border-color: #2a3942; }
+        body.dark-mode .s-select, body.dark-mode .s-input { background: #2a3942; border-color: #3a4a55; color: #e9edef; }
+        body.dark-mode .s-icon-btn { color: #aaa; }
+        body.dark-mode .s-icon-btn:hover { background: #2a3942; }
+
+        /* --- DOSYA MESAJI STİLLERİ --- */
+        .file-message {
+            display: flex;
+            align-items: center;
+            background-color: rgba(0, 0, 0, 0.05);
+            padding: 10px;
+            border-radius: 8px;
+            min-width: 200px;
+        }
+        .file-icon {
+            font-size: 24px;
+            color: #ff5722;
+            margin-right: 10px;
+        }
+        .file-details {
+            flex: 1;
+            overflow: hidden;
+        }
+        .file-name {
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: #111b21;
+        }
+        .file-size {
+            font-size: 11px;
+            color: #667781;
+        }
+        .file-download {
+            color: #54656f;
+            padding: 5px;
+            border: 1px solid #ccc;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-decoration: none;
+            margin-left: 5px;
+        }
+        body.dark-mode .file-message { background-color: rgba(255, 255, 255, 0.1); }
+        body.dark-mode .file-name { color: #e9edef; }
+        body.dark-mode .file-download { color: #aebac1; border-color: #374045; }
+
+        /* --- ARKADAŞ MODALI STİLLERİ --- */
+        .friend-tab-btn { flex: 1; padding: 10px; border: none; background: none; cursor: pointer; border-bottom: 2px solid transparent; font-weight: 500; color: #54656f; }
+        .friend-tab-btn.active { border-bottom-color: #00a884; color: #00a884; }
+        .friend-list-item { display: flex; align-items: center; justify-content: space-between; padding: 10px; border-bottom: 1px solid #f0f2f5; }
+        .friend-action-btn { padding: 5px 10px; border-radius: 3px; border: none; cursor: pointer; font-size: 13px; margin-left: 5px; }
+        .btn-add { background-color: #00a884; color: white; }
+        .btn-reject { background-color: #f0f2f5; color: #54656f; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <!-- SOL MENÜ -->
+    <div class="sidebar">
+        <div class="header">
+            <div class="user-avatar" id="myAvatar" style="background-color: #00a884; cursor: pointer;" onclick="document.getElementById('avatarInput').click()" title="Profil fotoğrafını değiştir">
+                <i class="fas fa-user"></i>
+            </div>
+            <input type="file" id="avatarInput" style="display: none;" accept="image/*">
+            <div class="header-icons">
+                <button class="icon-btn" onclick="window.location.href='/user-panel?username=' + encodeURIComponent(currentUsername) + '&section=profile'" title="Profil İşlemleri"><i class="fas fa-user-circle"></i></button>
+                <button class="icon-btn" onclick="alert('Durum özelliği yakında!')"><i class="fas fa-circle-notch"></i></button>
+                <button class="icon-btn" onclick="openGroupModal()" title="Yeni Grup Oluştur"><i class="fas fa-users"></i></button>
+                <button class="icon-btn" onclick="openFriendsModal()" title="Arkadaşlar"><i class="fas fa-user-plus"></i></button>
+                <button class="icon-btn" onclick="toggleSettingsMenu()"><i class="fas fa-ellipsis-v"></i></button>
+            </div>
+        </div>
+        
+        <!-- Ayarlar Menüsü (Sidebar içine taşındı) -->
+        <div id="settingsMenu" class="plus-menu" style="top: 50px; bottom: auto; right: 10px; left: auto; width: 150px;">
+            <div onclick="openSettingsModal()"><i class="fas fa-cog"></i> Ayarlar</div>
+            <div onclick="window.location.href='/user-panel?username=' + currentUsername"><i class="fas fa-columns"></i> Kullanıcı Paneli</div>
+            <div onclick="clearCurrentChat()"><i class="fas fa-trash"></i> Sohbeti Temizle</div>
+            <div onclick="toggleDarkMode()"><i class="fas fa-moon"></i> Karanlık Mod</div>
+            <div onclick="logout()"><i class="fas fa-sign-out-alt"></i> Çıkış</div>
+        </div>
+        
+        <div class="search-bar">
+            <input type="text" id="searchInput" placeholder="Kişilerde ara..." class="search-input">
+        </div>
+
+        <div class="contact-list">
+        </div>
+    </div>
+
+    <!-- SAĞ SOHBET ALANI -->
+    <div class="chat-area">
+        <!-- Sistem Duyurusu Banner'ı -->
+        <div id="broadcast-banner" style="display: none; position: absolute; top: 0; left: 0; right: 0; background-color: #fff8e1; color: #6d4c41; padding: 10px 40px 10px 20px; z-index: 100; font-size: 14px; text-align: center; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
+            <i class="fas fa-bullhorn" style="margin-right: 10px;"></i>
+            <span id="broadcast-message"></span>
+            <i class="fas fa-times" onclick="this.parentElement.style.display='none'" style="position: absolute; top: 50%; right: 15px; transform: translateY(-50%); cursor: pointer;"></i>
+        </div>
+
+        <!-- Karşılama Ekranı (Varsayılan) -->
+        <div id="welcome-screen" style="display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%; text-align: center; color: #41525d;">
+            <div style="font-size: 32px; margin-bottom: 20px; font-weight: 300;">Sohbett Edelimm</div>
+            <div>Sohbet etmek için soldaki bir kişiye tıklayın.</div>
+            <div style="margin-top: 20px; font-size: 14px; color: #8696a0;"><i class="fas fa-lock"></i> Kişisel mesajlarınız uçtan uca şifrelenmemiştir (Demo).</div>
+        </div>
+
+        <!-- Sohbet Arayüzü (Gizli) -->
+        <div id="chat-interface" style="display: none;">
+            <div class="chat-header">
+                <i class="fas fa-arrow-left mobile-back-btn" onclick="backToSidebar()"></i>
+                <div class="user-avatar" style="background-color: #ff5722; width: 35px; height: 35px; font-size: 16px;">A</div>
+                <div class="contact-info" style="margin-left: 10px;" id="chatHeaderInfo">
+                    <div class="contact-name">Kişi Adı</div>
+                    <div style="font-size: 12px; color: #667781;">Çevrimiçi</div>
+                </div>
+                <div class="header-icons">
+                    <!-- Sohbet İçi Arama -->
+                    <div id="chatSearchContainer">
+                        <input type="text" id="chatSearchInput" placeholder="Mesajlarda ara..." class="search-input">
+                    </div>
+                    <button class="icon-btn" onclick="openChatInfo()" title="Bilgi"><i class="fas fa-info-circle"></i></button>
+                    <button class="icon-btn" onclick="toggleChatSearch()"><i class="fas fa-search"></i></button>
+                    <button class="icon-btn" id="btnAttachment" onclick="triggerFileSelect()"><i class="fas fa-paperclip"></i></button>
+                </div>
+            </div>
+
+            <div id="blocked-banner" style="display: none; padding: 10px; background-color: #fff8e1; text-align: center; font-size: 14px; color: #6d4c41; border-bottom: 1px solid #ffecb3; cursor: pointer;">
+                <!-- Mesaj JS ile ayarlanacak -->
+            </div>
+
+            <div class="messages-container" id="messagesContainer">
+            </div>
+
+            <div class="chat-input-area" style="position: relative;"> <!-- Flex column oldu -->
+                <!-- Yanıt Önizleme Alanı -->
+                <div id="replyPreview" class="reply-preview-bar">
+                    <div class="reply-preview-sender" id="replySender"></div>
+                    <div class="reply-preview-content" id="replyText"></div>
+                    <i class="fas fa-times reply-close-btn" onclick="closeReplyMode()"></i>
+                </div>
+
+                <div class="input-row"> <!-- Butonlar ve input buraya taşındı -->
+                <!-- Emoji Paneli -->
+                <div id="emojiPicker" class="emoji-picker">
+                    <span>😀</span><span>😂</span><span>😍</span><span>😎</span><span>😭</span><span>😡</span>
+                    <span>👍</span><span>👎</span><span>🙏</span><span>❤️</span><span>🎉</span><span>🔥</span>
+                    <span>👋</span><span>🤔</span><span>🙄</span><span>🤮</span><span>🤧</span><span>😷</span>
+                </div>
+                <!-- Artı Menüsü -->
+                <div id="plusMenu" class="plus-menu">
+                    <div onclick="triggerFileSelect()"><i class="fas fa-image"></i> Fotoğraf & Video</div>
+                    <div onclick="openPollModal()"><i class="fas fa-poll"></i> Anket</div>
+                    <div onclick="triggerFileSelect()"><i class="fas fa-file"></i> Belge</div>
+                </div>
+
+                <button class="icon-btn" id="emojiBtn"><i class="far fa-smile"></i></button>
+                <button class="icon-btn" id="plusBtn"><i class="fas fa-plus"></i></button>
+                <input type="text" id="messageInput" class="input-box" placeholder="Bir mesaj yazın">
+                <button class="icon-btn" id="sendButton"><i class="fas fa-microphone" id="micIcon"></i></button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Gizli Dosya Inputu (En dışta) -->
+<input type="file" id="globalFileInput" style="display: none;" onchange="handleFileUpload(this)">
+
+<!-- Resim Modalı -->
+<div id="imageModal" class="modal">
+    <span class="close" onclick="closeModal()">&times;</span>
+    <img class="modal-content" id="modalImg">
+</div>
+
+<!-- Sağ Tık Menüsü -->
+<div id="contextMenu" class="context-menu">
+    <div class="context-menu-item" onclick="replyToMessageAction()">Yanıtla</div>
+    <div class="context-menu-item" id="deleteForEveryoneBtn" onclick="deleteMessageAction()">Herkesten Sil</div>
+    <div class="context-menu-item" onclick="deleteMessageForMeAction()">Benden Sil</div>
+</div>
+
+<!-- Grup Oluşturma Modalı -->
+<div id="groupModal" class="modal">
+    <div class="group-modal-body">
+        <div class="gm-header">
+            <i class="fas fa-times gm-close" onclick="closeGroupModal()"></i>
+            <h3>Yeni Grup Oluştur</h3>
+        </div>
+        <div class="gm-body">
+            <!-- SOL: Grup Bilgileri -->
+            <div class="gm-left">
+                <!-- Avatar -->
+                <div class="gm-avatar-wrap">
+                    <div class="gm-avatar-btn" onclick="document.getElementById('groupAvatarFileInput').click()">
+                        <img id="groupAvatarPreview" src="" style="display:none;">
+                        <i class="fas fa-camera gm-cam" id="groupAvatarCamIcon"></i>
+                    </div>
+                    <input type="file" id="groupAvatarFileInput" style="display:none;" accept="image/*" onchange="previewGroupAvatar(event)">
+                </div>
+
+                <!-- Grup Adı -->
+                <span class="gm-label">Grup Adı *</span>
+                <input type="text" id="groupNameInput" class="gm-input" placeholder="Grup adını girin...">
+
+                <!-- Açıklama -->
+                <span class="gm-label">Açıklama</span>
+                <textarea id="groupDescriptionInput" class="gm-textarea" placeholder="Grubun amacını kısaca anlat..."></textarea>
+
+                <!-- Grup Türü -->
+                <span class="gm-label">Grup Türü</span>
+                <div class="gm-type-row">
+                    <div class="gm-type-btn active" id="typePublicBtn" onclick="selectGroupType('public')">
+                        <i class="fas fa-globe-americas"></i>
+                        Herkese Açık
+                    </div>
+                    <div class="gm-type-btn" id="typePrivateBtn" onclick="selectGroupType('private')">
+                        <i class="fas fa-lock"></i>
+                        Gizli
+                    </div>
+                </div>
+                <input type="hidden" id="groupTypeInput" value="public">
+            </div>
+
+            <!-- SAĞ: Katılımcı Seçimi -->
+            <div class="gm-right">
+                <div class="gm-section-title"><i class="fas fa-user-plus" style="margin-right:5px;"></i>Katılımcı Ekle</div>
+                <!-- Seçilen üyeler (chip'ler) -->
+                <div class="gm-selected-chips" id="selectedChips"></div>
+                <input type="text" class="gm-search" id="memberSearchInput" placeholder="Kişi ara..." oninput="filterMemberList(this.value)">
+                <div class="user-select-list" id="userSelectList" style="flex:1; max-height: none;"></div>
+            </div>
+        </div>
+        <div class="gm-footer">
+            <button class="gm-btn gm-btn-secondary" onclick="closeGroupModal()">İptal</button>
+            <button class="gm-btn gm-btn-primary" onclick="createGroup()"><i class="fas fa-check" style="margin-right:6px;"></i>Oluştur</button>
+        </div>
+    </div>
+</div>
+
+<!-- Anket Oluşturma Modalı -->
+<div id="pollModal" class="modal">
+    <div class="group-modal-body" style="width: 450px; padding: 0; overflow: hidden; display: flex; flex-direction: column; max-height: 85vh; border-radius: 10px;">
+        <div style="background-color: #008069; color: white; padding: 15px 20px; display: flex; align-items: center;">
+            <i class="fas fa-times" onclick="closePollModal()" style="cursor: pointer; margin-right: 20px; font-size: 20px;"></i>
+            <h3 style="margin: 0; font-size: 19px; font-weight: 500;">Anket oluştur</h3>
+        </div>
+        
+        <div style="padding: 20px; overflow-y: auto; flex: 1; background-color: #f0f2f5;">
+            <div style="margin-bottom: 25px;">
+                <label style="font-size: 14px; color: #54656f; font-weight: 500; margin-bottom: 8px; display: block;">Soru</label>
+                <input type="text" id="pollQuestionInput" class="input-box" style="width: 100%; border: none; border-bottom: 2px solid #00a884; background: transparent; border-radius: 0; padding: 8px 0; font-size: 16px;" placeholder="Soru sor">
+            </div>
+
+            <div style="margin-bottom: 10px;">
+                <label style="font-size: 14px; color: #54656f; font-weight: 500; margin-bottom: 8px; display: block;">Seçenekler</label>
+                <div id="pollOptionsList"></div>
+                <div onclick="addPollOptionInput()" style="display: flex; align-items: center; cursor: pointer; margin-top: 15px; color: #00a884; font-weight: 500;">
+                    <i class="fas fa-plus" style="margin-right: 15px;"></i>
+                    <span>Ekle</span>
+                </div>
+            </div>
+        </div>
+        
+        <div style="padding: 15px; background-color: #f0f2f5; display: flex; justify-content: flex-end;">
+             <button onclick="createPoll()" style="background-color: #00a884; color: white; border: none; padding: 10px 24px; border-radius: 24px; cursor: pointer; font-weight: 500; box-shadow: 0 2px 5px rgba(0,0,0,0.2); display: flex; align-items: center;">
+                <i class="fas fa-paper-plane" style="margin-right: 8px;"></i> Gönder
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Grup Ayarları Modalı -->
+<div id="groupSettingsModal" class="modal">
+    <div class="group-modal-body" style="width:700px; max-width:96vw; padding:0; overflow:hidden; border-radius:16px; max-height:90vh; display:flex; flex-direction:column;">
+
+        <!-- Başlık -->
+        <div style="background:#008069; padding:14px 20px; display:flex; align-items:center; justify-content:space-between; flex-shrink:0;">
+            <span style="color:white; font-size:16px; font-weight:600;"><i class="fas fa-users" style="margin-right:8px;"></i>Grup Bilgileri</span>
+            <i class="fas fa-times" onclick="document.getElementById('groupSettingsModal').style.display='none'" style="color:white; font-size:18px; cursor:pointer; opacity:0.85;"></i>
+        </div>
+
+        <!-- Yatay Gövde -->
+        <div style="display:flex; flex:1; overflow:hidden;">
+
+            <!-- SOL: Avatar + İsim + Tür -->
+            <div style="width:220px; flex-shrink:0; background:#008069; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:28px 16px; gap:10px;">
+                <div style="position:relative; cursor:pointer;" onclick="document.getElementById('groupAvatarInput').click()">
+                    <div style="width:110px; height:110px; border-radius:50%; background:rgba(255,255,255,0.2); border:3px solid rgba(255,255,255,0.6); overflow:hidden; display:flex; align-items:center; justify-content:center;">
+                        <img id="groupSettingsAvatarImg" src="" style="width:100%; height:100%; object-fit:cover; display:none;">
+                        <i id="groupSettingsAvatarIcon" class="fas fa-users" style="font-size:38px; color:rgba(255,255,255,0.7);"></i>
+                    </div>
+                    <div id="gsAvatarEditBtn" style="display:none; position:absolute; bottom:4px; right:4px; width:28px; height:28px; background:#fff; border-radius:50%; display:flex; align-items:center; justify-content:center; box-shadow:0 1px 4px rgba(0,0,0,0.3);">
+                        <i class="fas fa-pen" style="font-size:11px; color:#008069;"></i>
+                    </div>
+                </div>
+                <input type="file" id="groupAvatarInput" style="display:none;" accept="image/*">
+
+                <!-- İsim + Düzenle -->
+                <div style="text-align:center; width:100%;">
+                    <div style="display:flex; align-items:center; justify-content:center; gap:6px;">
+                        <h3 id="groupSettingsName" style="margin:0; color:white; font-size:16px; font-weight:700;"></h3>
+                        <i id="editGroupNameBtn" class="fas fa-pen" style="display:none; color:rgba(255,255,255,0.7); font-size:12px; cursor:pointer;" onclick="editGroupName()"></i>
+                    </div>
+                    <div id="groupNameEditContainer" style="display:none; margin-top:8px;">
+                        <input type="text" id="groupNameEditInput" style="width:100%; box-sizing:border-box; padding:6px 10px; border-radius:8px; border:none; font-size:14px; text-align:center; outline:none;">
+                        <div style="display:flex; gap:6px; margin-top:6px; justify-content:center;">
+                            <button onclick="saveGroupName()" style="background:white; color:#008069; border:none; padding:5px 12px; border-radius:6px; cursor:pointer; font-weight:600; font-size:12px;"><i class="fas fa-check"></i></button>
+                            <button onclick="cancelEditGroupName()" style="background:rgba(255,255,255,0.2); color:white; border:none; padding:5px 12px; border-radius:6px; cursor:pointer; font-size:12px;"><i class="fas fa-times"></i></button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="gsTypeBadge" style="background:rgba(255,255,255,0.2); color:white; font-size:11px; font-weight:600; padding:4px 12px; border-radius:20px;"></div>
+                <div id="gsCreatedInfo" style="font-size:11px; color:rgba(255,255,255,0.7); text-align:center;"></div>
+            </div>
+
+            <!-- SAĞ -->
+            <div style="flex:1; overflow-y:auto; background:#f0f2f5; display:flex; flex-direction:column;">
+
+                <!-- Açıklama -->
+                <div style="background:white; margin:10px 10px 0; padding:14px 16px; border-radius:10px;">
+                    <div style="font-size:11px; color:#008069; font-weight:600; margin-bottom:5px;"><i class="fas fa-info-circle" style="margin-right:5px;"></i>Açıklama</div>
+                    <div id="groupSettingsDescription" style="font-size:14px; color:#111b21; line-height:1.5;"></div>
+                </div>
+
+                <!-- Üyeler -->
+                <div style="background:white; margin:8px 10px 0; padding:14px 16px; border-radius:10px; flex:1;">
+                    <div style="font-size:11px; color:#008069; font-weight:600; margin-bottom:10px;"><i class="fas fa-user-friends" style="margin-right:5px;"></i>Katılımcılar (<span id="groupMemberCount">0</span>)</div>
+                    <div id="groupMemberList" style="max-height:220px; overflow-y:auto; border:1px solid #eee; border-radius:8px;"></div>
+                </div>
+
+                <!-- Admin Butonları -->
+                <div id="groupAdminControls" style="display:none; padding:10px 10px 14px; display:flex; flex-direction:column; gap:7px;">
+                    <button class="ci-action-btn" style="background:#008069; color:white;" onclick="openAddMemberModal()"><i class="fas fa-user-plus"></i> Üye Ekle</button>
+                    <button class="ci-action-btn" style="background:#fce4ec; color:#c62828;" onclick="deleteGroup()"><i class="fas fa-trash"></i> Grubu Sil</button>
+                </div>
+
+                <!-- Normal Kullanıcı Butonu -->
+                <div id="gsLeaveBtn" style="display:none; padding:10px 10px 14px;">
+                    <button class="ci-action-btn" style="background:#fce4ec; color:#c62828;" onclick="leaveGroupFromInfo()"><i class="fas fa-sign-out-alt"></i> Gruptan Ayrıl</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Kişi Bilgisi Modalı -->
+<div id="contactInfoModal" class="modal">
+    <div class="group-modal-body" style="width:680px; max-width:96vw; padding:0; overflow:hidden; border-radius:16px; max-height:90vh; display:flex; flex-direction:column;">
+
+        <!-- Başlık Barı -->
+        <div id="ciHeader" style="background:#008069; padding:14px 20px; display:flex; align-items:center; justify-content:space-between; flex-shrink:0;">
+            <span style="color:white; font-size:16px; font-weight:600;"><i class="fas fa-user-circle" style="margin-right:8px;"></i>Kişi Bilgisi</span>
+            <i class="fas fa-times" onclick="document.getElementById('contactInfoModal').style.display='none'" style="color:white; font-size:18px; cursor:pointer; opacity:0.85;"></i>
+        </div>
+
+        <!-- Yatay Gövde -->
+        <div style="display:flex; flex:1; overflow:hidden;">
+
+            <!-- SOL: Avatar + İsim + Durum -->
+            <div id="ciLeft" style="width:220px; flex-shrink:0; background:#008069; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:28px 20px; gap:10px;">
+                <div style="position:relative;">
+                    <img id="contactInfoAvatarImg" src="" style="width:110px; height:110px; border-radius:50%; object-fit:cover; border:3px solid rgba(255,255,255,0.6); background:#ccc;">
+                    <div id="ciOnlineDot" style="display:none; position:absolute; bottom:5px; right:5px; width:18px; height:18px; background:#4caf50; border-radius:50%; border:2px solid white;"></div>
+                </div>
+                <h2 id="contactInfoName" style="margin:0; color:white; font-size:17px; font-weight:700; text-align:center; line-height:1.3;"></h2>
+                <div id="ciRoleBadge" style="display:none; background:rgba(255,255,255,0.25); color:white; font-size:11px; font-weight:600; padding:4px 12px; border-radius:20px;"></div>
+                <div id="ciOnlineStatus" style="font-size:12px; color:rgba(255,255,255,0.8); text-align:center;"></div>
+            </div>
+
+            <!-- SAĞ: Detaylar + Butonlar -->
+            <div style="flex:1; overflow-y:auto; background:#f0f2f5; display:flex; flex-direction:column;">
+
+                <!-- Hakkımda -->
+                <div style="background:white; margin:10px 10px 0; padding:14px 16px; border-radius:10px;">
+                    <div style="font-size:11px; color:#008069; font-weight:600; margin-bottom:5px;"><i class="fas fa-info-circle" style="margin-right:5px;"></i>Hakkımda</div>
+                    <div id="contactInfoAbout" style="font-size:14px; color:#111b21; line-height:1.5;"></div>
+                </div>
+
+                <!-- Bilgiler -->
+                <div style="background:white; margin:8px 10px 0; padding:14px 16px; border-radius:10px;">
+                    <div style="font-size:11px; color:#008069; font-weight:600; margin-bottom:10px;"><i class="fas fa-id-card" style="margin-right:5px;"></i>Bilgiler</div>
+                    <div class="ci-row">
+                        <i class="fas fa-hashtag ci-icon"></i>
+                        <div><div class="ci-row-label">Kullanıcı ID</div><div class="ci-row-value" id="ciUserId"></div></div>
+                    </div>
+                    <div class="ci-row">
+                        <i class="fas fa-calendar-alt ci-icon"></i>
+                        <div><div class="ci-row-label">Katılım Tarihi</div><div class="ci-row-value" id="ciSince"></div></div>
+                    </div>
+                    <div class="ci-row" style="border-bottom:none;">
+                        <i class="fas fa-clock ci-icon"></i>
+                        <div><div class="ci-row-label">Son Görülme</div><div class="ci-row-value" id="ciLastSeen"></div></div>
+                    </div>
+                </div>
+
+                <!-- Ortak Gruplar -->
+                <div style="background:white; margin:8px 10px 0; padding:14px 16px; border-radius:10px;" id="ciGroupsSection">
+                    <div style="font-size:11px; color:#008069; font-weight:600; margin-bottom:8px;"><i class="fas fa-users" style="margin-right:5px;"></i>Ortak Gruplar</div>
+                    <div id="ciGroups" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+                </div>
+
+                <!-- Butonlar -->
+                <div id="contactInfoActions" style="padding:10px 10px 14px; display:flex; flex-direction:column; gap:7px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Üye Ekleme Modalı -->
+<div id="addMemberModal" class="modal">
+    <div class="group-modal-body">
+        <h3>Üye Ekle</h3>
+        <div class="user-select-list" id="addMemberSelectList"></div>
+        <button class="btn" onclick="submitNewMembers()" style="width: 100%; background-color: #00a884; color: white; padding: 10px; border: none; border-radius: 5px; cursor: pointer;">Ekle</button>
+        <button class="btn" onclick="document.getElementById('addMemberModal').style.display='none'" style="width: 100%; background-color: #ccc; color: #333; padding: 10px; border: none; border-radius: 5px; cursor: pointer; margin-top: 5px;">İptal</button>
+    </div>
+</div>
+
+<!-- Anket Detayları Modalı -->
+<div id="pollDetailsModal" class="modal">
+    <div class="group-modal-body" style="width: 400px; padding: 0; overflow: hidden; display: flex; flex-direction: column; max-height: 85vh; border-radius: 10px;">
+        <div style="background-color: #008069; color: white; padding: 15px 20px; display: flex; align-items: center;">
+            <i class="fas fa-arrow-left" onclick="closePollDetailsModal()" style="cursor: pointer; margin-right: 20px; font-size: 20px;"></i>
+            <h3 style="margin: 0; font-size: 19px; font-weight: 500;">Anket Detayları</h3>
+        </div>
+        <div id="pollDetailsContent" style="padding: 20px; overflow-y: auto; flex: 1; background-color: #f0f2f5;">
+            <!-- İçerik buraya dinamik olarak gelecek -->
+        </div>
+    </div>
+</div>
+
+<!-- Detaylı Ayarlar Modalı -->
+<div id="settingsModal" class="modal">
+    <div class="group-modal-body" style="width: 800px; height: 580px; padding: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 12px;">
+        <!-- Başlık -->
+        <div style="background: #008069; color: white; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; flex-shrink:0;">
+            <h3 style="margin:0; font-size:18px; font-weight:600;"><i class="fas fa-cog" style="margin-right:10px;"></i>Ayarlar</h3>
+            <i class="fas fa-times" onclick="document.getElementById('settingsModal').style.display='none'" style="cursor:pointer; font-size:18px; opacity:0.85;"></i>
+        </div>
+        <div style="display:flex; flex:1; overflow:hidden;">
+        <!-- Sol Menü -->
+        <div class="settings-sidebar" style="width: 210px; display: flex; flex-direction: column; padding-top: 10px; flex-shrink:0;">
+            <div class="settings-tab active" onclick="switchSettingsTab('profile')"><i class="fas fa-user"></i> Profil</div>
+            <div class="settings-tab" onclick="switchSettingsTab('privacy')"><i class="fas fa-lock"></i> Gizlilik</div>
+            <div class="settings-tab" onclick="switchSettingsTab('notifications')"><i class="fas fa-bell"></i> Bildirimler</div>
+            <div class="settings-tab" onclick="switchSettingsTab('chat')"><i class="fas fa-comment-alt"></i> Sohbetler</div>
+            <div class="settings-tab" onclick="switchSettingsTab('security')"><i class="fas fa-shield-alt"></i> Güvenlik</div>
+            <div class="settings-tab" onclick="switchSettingsTab('blocked')"><i class="fas fa-user-slash"></i> Engellenenler</div>
+        </div>
+
+        <!-- Sağ İçerik -->
+        <div style="flex: 1; background: #fff; overflow-y: auto; position: relative;" class="settings-content-area">
+
+            <!-- Profil Sekmesi -->
+            <div id="tab-profile" class="setting-section active">
+                <h2 style="margin-bottom:24px; color:#41525d; font-size:20px;">Profil</h2>
+                <div style="text-align:center; margin-bottom:28px;">
+                    <div class="group-settings-avatar" style="cursor:pointer; width:130px; height:130px; margin:0 auto;" onclick="document.getElementById('avatarInput').click()" title="Profil fotoğrafını değiştir">
+                        <img id="settingsAvatarImg" src="" style="width:100%; height:100%; object-fit:cover;">
+                        <div style="position:absolute; bottom:0; background:rgba(0,0,0,0.5); width:100%; color:white; font-size:12px; padding:6px; display:flex; align-items:center; justify-content:center; gap:5px;"><i class="fas fa-camera"></i> Değiştir</div>
+                    </div>
+                </div>
+                <div class="s-field">
+                    <label class="s-label">Kullanıcı Adı</label>
+                    <div class="s-value" id="settingsNameDisplay"></div>
+                    <div class="s-hint">Kullanıcı adı değiştirilemez.</div>
+                </div>
+                <div class="s-field">
+                    <label class="s-label">Kullanıcı ID</label>
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        <div class="s-value" id="settingsUserIdDisplay" style="flex:1;"></div>
+                        <button onclick="copyUserId()" class="s-icon-btn" title="Kopyala"><i class="fas fa-copy"></i></button>
+                    </div>
+                    <div class="s-hint">Arkadaş eklemek için bu ID'yi paylaşabilirsin.</div>
+                </div>
+                <div class="s-field">
+                    <label class="s-label">E-posta</label>
+                    <div class="s-value" id="settingsEmailDisplay" style="color:#667781;">—</div>
+                </div>
+                <div class="s-field">
+                    <label class="s-label">Hakkımda</label>
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        <input type="text" id="settingsAboutInput" class="input-box" style="flex:1; border:none; border-bottom:2px solid #00a884; padding:5px; font-size:15px; background:transparent; border-radius:0; margin:0;">
+                        <button onclick="saveProfileSettings()" class="s-icon-btn" style="color:#00a884;" title="Kaydet"><i class="fas fa-check"></i></button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gizlilik Sekmesi -->
+            <div id="tab-privacy" class="setting-section">
+                <h2 style="margin-bottom:24px; color:#41525d; font-size:20px;">Gizlilik</h2>
+                <div class="s-field">
+                    <label class="s-label">Son Görülme</label>
+                    <select id="privacyLastSeen" onchange="savePrivacySettings()" class="s-select">
+                        <option value="everyone">Herkes</option>
+                        <option value="nobody">Hiçkimse</option>
+                    </select>
+                    <div class="s-hint">"Hiçkimse" seçilirse başkalarının son görülmesini de göremezsin.</div>
+                </div>
+                <div class="s-field">
+                    <label class="s-label">Profil Fotoğrafı</label>
+                    <select id="privacyPhoto" onchange="savePrivacySettings()" class="s-select">
+                        <option value="everyone">Herkes</option>
+                        <option value="nobody">Hiçkimse</option>
+                    </select>
+                    <div class="s-hint">Profil fotoğrafının kim tarafından görüleceğini seç.</div>
+                </div>
+                <div class="s-field">
+                    <div class="s-toggle-row">
+                        <div>
+                            <div style="font-size:15px; color:#111b21; font-weight:500;">Okundu Bilgisi</div>
+                            <div class="s-hint" style="margin-top:2px;">Mavi tik göster/gizle. Kapatırsan sen de göremezsin.</div>
+                        </div>
+                        <label class="s-toggle">
+                            <input type="checkbox" id="privacyReadReceipts" onchange="savePrivacySettings()">
+                            <span class="s-toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+                <div class="s-field">
+                    <div class="s-toggle-row">
+                        <div>
+                            <div style="font-size:15px; color:#111b21; font-weight:500;">Çevrimiçi Durumu</div>
+                            <div class="s-hint" style="margin-top:2px;">Çevrimiçi olduğunda başkalarına görün.</div>
+                        </div>
+                        <label class="s-toggle">
+                            <input type="checkbox" id="privacyOnlineStatus" onchange="savePrivacySettings()" checked>
+                            <span class="s-toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bildirimler Sekmesi -->
+            <div id="tab-notifications" class="setting-section">
+                <h2 style="margin-bottom:24px; color:#41525d; font-size:20px;">Bildirimler</h2>
+                <div class="s-field">
+                    <div class="s-toggle-row">
+                        <div>
+                            <div style="font-size:15px; color:#111b21; font-weight:500;">Mesaj Sesi</div>
+                            <div class="s-hint" style="margin-top:2px;">Yeni mesaj geldiğinde ses çal.</div>
+                        </div>
+                        <label class="s-toggle">
+                            <input type="checkbox" id="notifMsgSound" checked onchange="saveNotifSettings()">
+                            <span class="s-toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+                <div class="s-field">
+                    <div class="s-toggle-row">
+                        <div>
+                            <div style="font-size:15px; color:#111b21; font-weight:500;">Grup Bildirimleri</div>
+                            <div class="s-hint" style="margin-top:2px;">Grup mesajlarında bildirim al.</div>
+                        </div>
+                        <label class="s-toggle">
+                            <input type="checkbox" id="notifGroupMsg" checked onchange="saveNotifSettings()">
+                            <span class="s-toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+                <div class="s-field">
+                    <div class="s-toggle-row">
+                        <div>
+                            <div style="font-size:15px; color:#111b21; font-weight:500;">Duyurular</div>
+                            <div class="s-hint" style="margin-top:2px;">Yönetici duyurularında bildirim al.</div>
+                        </div>
+                        <label class="s-toggle">
+                            <input type="checkbox" id="notifAnnouncements" checked onchange="saveNotifSettings()">
+                            <span class="s-toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+                <div class="s-field">
+                    <label class="s-label">Bildirim Sesi</label>
+                    <select id="notifSoundType" onchange="saveNotifSettings()" class="s-select">
+                        <option value="default">Varsayılan</option>
+                        <option value="soft">Yumuşak</option>
+                        <option value="none">Sessiz</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Sohbetler Sekmesi -->
+            <div id="tab-chat" class="setting-section">
+                <h2 style="margin-bottom:24px; color:#41525d; font-size:20px;">Sohbet Ayarları</h2>
+                <div class="s-field">
+                    <div class="s-toggle-row">
+                        <div>
+                            <div style="font-size:15px; color:#111b21; font-weight:500;">Karanlık Mod</div>
+                            <div class="s-hint" style="margin-top:2px;">Koyu tema kullan.</div>
+                        </div>
+                        <label class="s-toggle">
+                            <input type="checkbox" id="settingDarkMode" onchange="toggleDarkModeFromSettings(this.checked)">
+                            <span class="s-toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+                <div class="s-field">
+                    <div class="s-toggle-row">
+                        <div>
+                            <div style="font-size:15px; color:#111b21; font-weight:500;">Enter ile Gönder</div>
+                            <div class="s-hint" style="margin-top:2px;">Enter'a basınca mesaj gönder, Shift+Enter yeni satır açar.</div>
+                        </div>
+                        <label class="s-toggle">
+                            <input type="checkbox" id="settingEnterSend" checked onchange="saveChatSettings()">
+                            <span class="s-toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+                <div class="s-field">
+                    <label class="s-label">Yazı Boyutu</label>
+                    <div style="display:flex; align-items:center; gap:12px;">
+                        <span style="font-size:12px; color:#667781;">A</span>
+                        <input type="range" id="settingFontSize" min="12" max="20" value="15" oninput="applyFontSize(this.value); saveChatSettings()" style="flex:1; accent-color:#008069;">
+                        <span style="font-size:20px; color:#667781;">A</span>
+                        <span id="fontSizeLabel" style="font-size:13px; color:#008069; width:32px;">15px</span>
+                    </div>
+                </div>
+                <div class="s-field" style="border-bottom:none;">
+                    <label class="s-label">Sohbet Duvar Kağıdı</label>
+                    <div id="wallpaperOptions" style="display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:10px;">
+                        <div class="wallpaper-option" data-wallpaper="default" style="background-color:#efeae2; background-image:url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png'); background-size:cover;"></div>
+                        <div class="wallpaper-option" data-wallpaper="#d6d1b1" style="background-color:#d6d1b1;"></div>
+                        <div class="wallpaper-option" data-wallpaper="#e9e9e9" style="background-color:#e9e9e9;"></div>
+                        <div class="wallpaper-option" data-wallpaper="#ccebdc" style="background-color:#ccebdc;"></div>
+                        <div class="wallpaper-option" data-wallpaper="#a9dbce" style="background-color:#a9dbce;"></div>
+                        <div class="wallpaper-option" data-wallpaper="#7acba5" style="background-color:#7acba5;"></div>
+                        <div class="wallpaper-option" data-wallpaper="#ffcbcb" style="background-color:#ffcbcb;"></div>
+                        <div class="wallpaper-option" data-wallpaper="#cce5ff" style="background-color:#cce5ff;"></div>
+                        <div class="wallpaper-option" data-wallpaper="#fff" style="background-color:#ffffff;"></div>
+                        <div class="wallpaper-option" data-wallpaper="#1a1a2e" style="background-color:#1a1a2e;"></div>
+                        <div class="wallpaper-option" id="customWallpaperBtn" style="border:2px dashed #ccc; display:flex; justify-content:center; align-items:center; color:#54656f;" title="Kendi resmini yükle"><i class="fas fa-upload"></i></div>
+                        <input type="file" id="customWallpaperInput" style="display:none;" accept="image/*">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Güvenlik Sekmesi -->
+            <div id="tab-security" class="setting-section">
+                <h2 style="margin-bottom:24px; color:#41525d; font-size:20px;">Güvenlik</h2>
+                <div class="s-field">
+                    <label class="s-label">Şifre Değiştir</label>
+                    <input type="password" id="secOldPass" class="s-input" placeholder="Mevcut şifre">
+                    <input type="password" id="secNewPass" class="s-input" placeholder="Yeni şifre" style="margin-top:10px;">
+                    <input type="password" id="secNewPassConfirm" class="s-input" placeholder="Yeni şifre (tekrar)" style="margin-top:10px;">
+                    <button onclick="changePasswordFromSettings()" class="s-btn" style="margin-top:14px;"><i class="fas fa-key" style="margin-right:6px;"></i>Şifreyi Değiştir</button>
+                    <div id="secPassMsg" style="margin-top:8px; font-size:13px;"></div>
+                </div>
+                <div class="s-field" style="border-bottom:none;">
+                    <label class="s-label">Hesabı Sil</label>
+                    <div class="s-hint" style="margin-bottom:10px;">Bu işlem geri alınamaz. Tüm mesajların ve verilen silinir.</div>
+                    <button onclick="confirmDeleteAccount()" class="s-btn" style="background:#e53e3e;"><i class="fas fa-trash" style="margin-right:6px;"></i>Hesabı Kalıcı Olarak Sil</button>
+                </div>
+            </div>
+
+            <!-- Engellenenler Sekmesi -->
+            <div id="tab-blocked" class="setting-section">
+                <h2 style="margin-bottom:24px; color:#41525d; font-size:20px;">Engellenen Kişiler</h2>
+                <div class="s-hint" style="margin-bottom:16px;">Engellediğin kişiler sana mesaj gönderemez.</div>
+                <div id="blockedUsersList" style="max-height: 400px; overflow-y: auto;"></div>
+            </div>
+        </div>
+        </div>
+    </div>
+</div>
+
+<!-- Arkadaşlar Modalı -->
+<div id="friendsModal" class="modal">
+    <div class="group-modal-body" style="width: 450px; height: 500px; padding: 0; display: flex; flex-direction: column; overflow: hidden;">
+        <div style="background-color: #008069; color: white; padding: 15px 20px; display: flex; align-items: center; justify-content: space-between;">
+            <h3 style="margin: 0; font-size: 19px; font-weight: 500;">Arkadaşlar</h3>
+            <i class="fas fa-times" onclick="document.getElementById('friendsModal').style.display='none'" style="cursor: pointer; font-size: 20px;"></i>
+        </div>
+        <div style="display: flex; border-bottom: 1px solid #ddd; background: #fff;">
+            <button class="friend-tab-btn active" onclick="switchFriendTab('list')">Arkadaşlarım</button>
+            <button class="friend-tab-btn" onclick="switchFriendTab('requests')">İstekler <span id="reqCountBadge" style="background:red; color:white; border-radius:50%; padding:2px 6px; font-size:10px; display:none;">0</span></button>
+            <button class="friend-tab-btn" onclick="switchFriendTab('add')">Arkadaş Ekle</button>
+        </div>
+        <div id="friendTabContent" style="flex: 1; overflow-y: auto; background: #fff; padding: 10px;">
+            <!-- İçerik JS ile doldurulacak -->
+        </div>
+    </div>
+</div>
+
+<!-- Socket.IO istemci kütüphanesi (sunucu tarafından otomatik sağlanır) -->
+<script src="/socket.io/socket.io.js"></script>
+<script>
+    // Sunucuya bağlan
+    const socket = io();
+
+    // HTML elementlerini seç
+    const messageInput = document.getElementById('messageInput');
+    const fileInput = document.getElementById('globalFileInput');
+    const messagesContainer = document.getElementById('messagesContainer');
+    const micIcon = document.getElementById('micIcon');
+    const sendButton = document.getElementById('sendButton');
+    const searchInput = document.getElementById('searchInput');
+    const emojiBtn = document.getElementById('emojiBtn');
+    const plusBtn = document.getElementById('plusBtn');
+    const emojiPicker = document.getElementById('emojiPicker');
+    const plusMenu = document.getElementById('plusMenu');
+    const contactList = document.querySelector('.contact-list');
+    const welcomeScreen = document.getElementById('welcome-screen');
+    const chatInterface = document.getElementById('chat-interface');
+    const chatSearchInput = document.getElementById('chatSearchInput');
+    const chatSearchContainer = document.getElementById('chatSearchContainer');
+    const modal = document.getElementById('imageModal');
+    const modalImg = document.getElementById('modalImg');
+    const avatarInput = document.getElementById('avatarInput');
+    let currentRecipient = null; // null ise Genel Sohbet, doluysa Özel Sohbet
+    let isCurrentChatGroup = false; // Şu anki sohbet grup mu?
+    let onlineUsers = new Set(); // Çevrimiçi kullanıcıları takip etmek için
+    let mediaRecorder;
+    let isRecording = false;
+    let messageToDeleteId = null; // Silinecek mesajın ID'si
+    let messageToReply = null; // Yanıtlanacak mesajın verisi {id, sender, text}
+    const contextMenu = document.getElementById('contextMenu');
+    const groupModal = document.getElementById('groupModal');
+    const userSelectList = document.getElementById('userSelectList');
+    const groupSettingsModal = document.getElementById('groupSettingsModal');
+    const groupAvatarFileInput = document.getElementById('groupAvatarFileInput');
+    const groupAvatarInput = document.getElementById('groupAvatarInput');
+    let activeGroupDetails = null; // Aktif grup detayları
+    const settingsMenu = document.getElementById('settingsMenu');
+    let isTyping = false;
+    let typingTimeout;
+    let groupTypingUsers = new Set(); // Grupta yazanları takip etmek için
+    const pollDataMap = {}; // Anket verilerini saklamak için
+    let allGroups = {}; // Tüm grupları saklamak için
+    let lastMessagesData = {}; // Son mesaj verilerini saklamak için
+    let myFriendsData = { friends: [], requests: [], sent: [] };
+    let allUsersList = []; // Tüm kullanıcıların listesi (Arkadaş eklemek için)
+    let customRoles = {}; // Rol renkleri için
+
+    // Mobil Yönlendirme (Ekran küçükse mobile.html'e git)
+    if (window.innerWidth <= 768) {
+        if (!window.location.pathname.includes('/mobile')) {
+             window.location.href = '/mobile' + window.location.search;
+        }
+    }
+
+    // --- Şifreleme / Deşifreleme Fonksiyonları (CryptoJS - HTTP Uyumlu) ---
+    const ENCRYPTION_KEY = "whatsapp-clone-demo-secret-key"; // Sabit anahtar
+
+    async function encryptMessageText(text) {
+        try {
+            return CryptoJS.AES.encrypt(text, ENCRYPTION_KEY).toString();
+        } catch (e) { console.error("Şifreleme hatası:", e); return text; }
+    }
+
+    async function decryptMessageText(ciphertext) {
+        try {
+            // Eski format kontrolü (Web Crypto API kullanılmışsa)
+            if (ciphertext.includes(':') && !ciphertext.startsWith('U2FsdGVkX1')) {
+                // Eğer güvenli bağlantiysa (localhost/https) eski yöntemi dene
+                if (window.crypto && window.crypto.subtle) {
+                    return await decryptMessageTextWebCrypto(ciphertext);
+                }
+                return "🔒 Şifreli Mesaj (Eski Format - HTTPS Gerekli)";
+            }
+
+            const bytes = CryptoJS.AES.decrypt(ciphertext, ENCRYPTION_KEY);
+            const originalText = bytes.toString(CryptoJS.enc.Utf8);
+            return originalText || ciphertext;
+        } catch (e) { return "🔒 Şifreli Mesaj (Çözülemedi)"; }
+    }
+
+    // Eski Web Crypto API desteği (Geriye dönük uyumluluk için)
+    async function decryptMessageTextWebCrypto(ciphertext) {
+        try {
+            const [ivHex, encryptedHex] = ciphertext.split(':');
+            if (ivHex.length !== 24) return ciphertext;
+            
+            const enc = new TextEncoder();
+            const keyMaterial = await window.crypto.subtle.importKey("raw", enc.encode(ENCRYPTION_KEY), { name: "PBKDF2" }, false, ["deriveKey"]);
+            const key = await window.crypto.subtle.deriveKey({ name: "PBKDF2", salt: enc.encode("salt"), iterations: 100000, hash: "SHA-256" }, keyMaterial, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+            
+            const iv = new Uint8Array(ivHex.match(/.{1,2}/g).map(byte => parseInt(byte, 16)));
+            const encrypted = new Uint8Array(encryptedHex.match(/.{1,2}/g).map(byte => parseInt(byte, 16)));
+            const decrypted = await window.crypto.subtle.decrypt({ name: "AES-GCM", iv: iv }, key, encrypted);
+            return new TextDecoder().decode(decrypted);
+        } catch (e) { return "🔒 Şifreli Mesaj"; }
+    }
+
+    // Dosya boyutu formatlayıcı
+    function formatBytes(bytes, decimals = 2) {
+        if (!+bytes) return '0 Bytes';
+        const k = 1024;
+        const dm = decimals < 0 ? 0 : decimals;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
+    }
+
+    // --- Karanlık Mod Kontrolü ---
+    if (localStorage.getItem('darkMode') === 'true') {
+        document.body.classList.add('dark-mode');
+    }
+
+    // URL'den kullanıcı adını al
+    const urlParams = new URLSearchParams(window.location.search);
+    const currentUsername = urlParams.get('username');
+
+    // Sayfa yüklendiğinde son sohbeti hatırla
+    const savedChat = JSON.parse(localStorage.getItem('lastChat'));
+
+    // Eğer kullanıcı adı yoksa girişe at
+    if (!currentUsername) {
+        window.location.href = '/login';
+    }
+
+    // Bağlantı sağlandığında (veya koptuğunda tekrar bağlandığında) kimlik bildir
+    socket.on('connect', () => {
+        if (currentUsername) {
+            socket.emit('join', currentUsername);
+        }
+    });
+
+    // --- Profil Resmi İşlemleri ---
+    let userProfiles = {};
+
+    // Avatar yükleme
+    avatarInput.addEventListener('change', async function() {
+        if (this.files && this.files[0]) {
+            const formData = new FormData();
+            formData.append('avatar', this.files[0]);
+            formData.append('username', currentUsername);
+
+            try {
+                await fetch('/upload-avatar', { method: 'POST', body: formData });
+            } catch (e) {
+                console.error("Avatar yüklenirken hata:", e);
+            }
+        }
+    });
+
+    // Profil listesini al
+    socket.on('profile list', (data) => {
+        userProfiles = data.profiles;
+        customRoles = data.customRoles || {};
+        // Kendi sohbetini kenar çubuğuna ekle ("Siz" olarak)
+        addUserToSidebar(currentUsername);
+        // Kendi avatarımı güncelle
+        updateAvatarDisplay(currentUsername);
+        // Profili gelen herkesin avatarını güncelle
+        Object.keys(userProfiles).forEach(u => updateAvatarDisplay(u));
+        // Kendi duvar kağıdımı uygula
+        if (userProfiles[currentUsername] && userProfiles[currentUsername].wallpaper) {
+            applyWallpaper(userProfiles[currentUsername].wallpaper);
+        }
+    });
+    
+    // Duvar kağıdını uygula
+    function applyWallpaper(wallpaper) {
+        const chatInterface = document.getElementById('chat-interface');
+        if (!wallpaper || wallpaper === 'default') {
+            chatInterface.style.backgroundImage = "url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png')";
+            chatInterface.style.backgroundColor = "#efeae2";
+            chatInterface.style.backgroundSize = 'initial';
+            chatInterface.style.backgroundPosition = 'initial';
+        } else if (wallpaper.startsWith('/uploads/')) { // It's a custom uploaded wallpaper
+            chatInterface.style.backgroundImage = `url('${wallpaper}')`;
+            chatInterface.style.backgroundColor = '#0b141a'; // A dark fallback for dark mode
+            chatInterface.style.backgroundSize = 'cover';
+            chatInterface.style.backgroundPosition = 'center';
+        } else {
+            chatInterface.style.backgroundImage = "none";
+            chatInterface.style.backgroundColor = wallpaper;
+        }
+    }
+
+    // Profil güncellemelerini dinle
+    socket.on('profile update', (data) => {
+        if (!userProfiles[data.username]) userProfiles[data.username] = {};
+        
+        if (data.avatar) {
+            userProfiles[data.username].avatar = data.avatar;
+            updateAvatarDisplay(data.username);
+        }
+        
+        if (data.about !== undefined) {
+            userProfiles[data.username].about = data.about;
+            // Eğer bu kullanıcının bilgileri açıksa, güncelle
+            if (document.getElementById('contactInfoModal').style.display === 'flex' && document.getElementById('contactInfoName').innerText === data.username) {
+                document.getElementById('contactInfoAbout').innerText = data.about;
+            }
+        }
+
+        if (data.wallpaper && data.username === currentUsername) {
+            applyWallpaper(data.wallpaper);
+        }
+
+        if (data.blocked !== undefined && data.username === currentUsername) {
+            if (!userProfiles[currentUsername]) userProfiles[currentUsername] = {};
+            userProfiles[currentUsername].blocked = data.blocked;
+            // Eğer engellenen/engeli kaldırılan kişi ile sohbet açıksa veya ayarlar menüsü açıksa, durumu yenile
+            if (currentRecipient && !isCurrentChatGroup) {
+                startChat(currentRecipient, false);
+            }
+            if (document.getElementById('settingsModal').style.display === 'flex') openSettingsModal();
+        }
+    });
+
+    socket.on('maintenance kick', () => {
+        alert('Sistem bakıma alındığı için bağlantınız kesildi. Lütfen daha sonra tekrar deneyin.');
+        window.location.href = '/login';
+    });
+
+    socket.on('ban kick', () => {
+        alert('Hesabınız yönetici tarafından yasaklandı.');
+        window.location.href = '/login';
+    });
+
+    socket.on('force disconnect', (msg) => {
+        alert(msg || 'Bağlantınız sonlandırıldı.');
+        window.location.href = '/login';
+    });
+
+    // --- Sistem Duyurusu ---
+    socket.on('system broadcast', (data) => {
+        const banner = document.getElementById('broadcast-banner');
+        const messageSpan = document.getElementById('broadcast-message');
+        if (banner && messageSpan) {
+            messageSpan.innerText = data.message;
+            banner.style.display = 'block';
+        }
+    });
+
+    // --- Son Mesajları Güncelle (Sidebar için) ---
+    socket.on('last messages', (data) => {
+        lastMessagesData = data; // Veriyi sakla
+
+        const sortedEntries = Object.entries(data).sort(([, msgA], [, msgB]) => {
+            const timeA = msgA.id ? parseInt(msgA.id.split('-')[0]) : 0;
+            const timeB = msgB.id ? parseInt(msgB.id.split('-')[0]) : 0;
+            return timeA - timeB; // Eskiden yeniye sıralama için
+        });
+        
+        for (const [id, msg] of sortedEntries) {
+            // isGroup kontrolü: allGroups içinde varsa gruptur
+            // Sunucudan gelen isGroup bayrağını kullan, yoksa allGroups kontrolü yap
+            const isGroup = msg.isGroup !== undefined ? msg.isGroup : !!allGroups[id];
+            
+            // EĞER LİSTEDE YOKSA OLUŞTUR (Geçmişin kaybolmaması için kritik)
+            const elId = isGroup ? 'group-' + id : 'user-' + id;
+            if (!document.getElementById(elId)) {
+                if (!isGroup) {
+                    addUserToSidebar(id);
+                } else if (allGroups[id]) {
+                    addGroupToSidebar(id, allGroups[id]);
+                }
+            }
+
+            updateSidebarItem(id, isGroup, msg.text, msg.id, false);
+        }
+    });
+
+    // --- Çevrimiçi / Son Görülme Durumu ---
+    
+    // 1. İlk bağlantıda çevrimiçi olanları al
+    socket.on('online users', (users) => {
+        users.forEach(u => onlineUsers.add(u));
+        if (currentRecipient) updateHeaderStatus(currentRecipient);
+    });
+
+    // 2. Durum güncellemelerini dinle (Giriş/Çıkış)
+    socket.on('user status', (data) => {
+        if (data.status === 'online') {
+            onlineUsers.add(data.username);
+        } else {
+            onlineUsers.delete(data.username);
+            // Profil verisine son görülme zamanını ekle
+            if (!userProfiles[data.username]) userProfiles[data.username] = {};
+            userProfiles[data.username].lastSeen = data.lastSeen;
+        }
+        
+        // Eğer şu an bu kişiyle konuşuyorsak başlığı güncelle
+        if (currentRecipient === data.username) {
+            updateHeaderStatus(data.username);
+        }
+    });
+
+    function formatLastSeen(dateString) {
+        if (!dateString) return '';
+        const date = new Date(dateString);
+        const now = new Date();
+        const yesterday = new Date(now);
+        yesterday.setDate(yesterday.getDate() - 1);
+
+        const timeStr = date.getHours().toString().padStart(2, '0') + ':' + date.getMinutes().toString().padStart(2, '0');
+
+        if (date.toDateString() === now.toDateString()) {
+            return `Son görülme: Bugün ${timeStr}`;
+        } else if (date.toDateString() === yesterday.toDateString()) {
+            return `Son görülme: Dün ${timeStr}`;
+        } else {
+            const dateStr = date.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+            return `Son görülme: ${dateStr} ${timeStr}`;
+        }
+    }
+
+    function updateHeaderStatus(username) {
+        const statusDiv = document.querySelector('.chat-header .contact-info div:last-child');
+        if (!statusDiv) return;
+
+        // Engelleme kontrolü
+        const iBlockedThem = userProfiles[currentUsername]?.blocked?.includes(username);
+        const theyBlockedMe = userProfiles[username]?.blocked?.includes(currentUsername);
+        if (iBlockedThem || theyBlockedMe) {
+            statusDiv.innerText = '';
+            return;
+        }
+
+        // Gizlilik Kontrolü: Eğer kullanıcının gizlilik ayarı "nobody" ise gösterme
+        const profile = userProfiles[username];
+        if (profile?.privacy?.lastSeen === 'nobody') {
+            statusDiv.innerText = '';
+            return;
+        }
+
+        if (onlineUsers.has(username)) {
+            statusDiv.innerText = 'Çevrimiçi';
+            statusDiv.style.color = '#00a884'; // Yeşil renk
+        } else {
+            statusDiv.style.color = '#667781'; // Gri renk
+            const lastSeen = userProfiles[username]?.lastSeen;
+            if (lastSeen) {
+                statusDiv.innerText = formatLastSeen(lastSeen);
+            } else {
+                statusDiv.innerText = ''; // Bilgi yoksa boş bırak
+            }
+        }
+    }
+
+    function updateAvatarDisplay(username) {
+        const avatarUrl = userProfiles[username]?.avatar;
+        if (!avatarUrl) return;
+
+        const imgTag = `<img src="${avatarUrl}">`;
+
+        // 1. Eğer ben isem (Sol üst)
+        if (username === currentUsername) {
+            document.getElementById('myAvatar').innerHTML = imgTag;
+        }
+
+        // 2. Kişi listesindeyse (ID ile güncelleme - Daha güvenli)
+        const userEl = document.getElementById('user-' + username);
+        if (userEl) {
+            userEl.querySelector('.user-avatar').innerHTML = imgTag;
+        }
+
+        // 3. Şu an konuştuğum kişi ise (Sohbet başlığı)
+        if (currentRecipient === username && !isCurrentChatGroup) {
+            document.querySelector('.chat-header .user-avatar').innerHTML = imgTag;
+        }
+    }
+
+    // --- Sidebar Güncelleme Fonksiyonu (Ortak) ---
+    async function updateSidebarItem(id, isGroup, messageText, messageId, incrementUnread = false) {
+        const elId = isGroup ? 'group-' + id : 'user-' + id;
+        const el = document.getElementById(elId);
+        
+        if (el) {
+            // Metni düzenle
+            let displayText = await decryptMessageText(messageText);
+            
+            if (displayText.startsWith('IMAGE:')) displayText = '📷 Fotoğraf';
+            else if (displayText.startsWith('VIDEO:')) displayText = '🎥 Video';
+            else if (displayText.startsWith('AUDIO:')) displayText = '🎤 Sesli Mesaj';
+            else if (displayText.startsWith('POLL:')) displayText = '📊 Anket';
+            else if (displayText.startsWith('FILE:')) displayText = '📁 Dosya';
+            
+            el.querySelector('.last-message').innerText = displayText;
+            
+            // Saati güncelle
+            if (messageId) {
+                const timestamp = parseInt(messageId.split('-')[0]);
+                const date = new Date(timestamp);
+                const timeStr = date.getHours().toString().padStart(2, '0') + ':' + date.getMinutes().toString().padStart(2, '0');
+                const timeEl = el.querySelector('.message-time-sidebar');
+                if (timeEl) timeEl.innerText = timeStr;
+            }
+
+            // Okunmamış sayısını artır
+            if (incrementUnread) {
+                const badge = el.querySelector('.unread-badge');
+                badge.innerText = (parseInt(badge.innerText) || 0) + 1;
+                badge.style.display = 'flex';
+            }
+
+            // Listede en başa taşı
+            el.parentNode.insertBefore(el, el.parentNode.firstChild);
+        }
+    }
+
+    // --- Mesaj gönderme fonksiyonu ---
+    async function sendMessage() {
+        const text = messageInput.value.trim();
+        if (text === "") return;
+        
+        // Mesaj gönderince yazıyor durumunu durdur
+        if (isTyping) {
+            socket.emit('stop typing', { to: currentRecipient, isGroup: isCurrentChatGroup });
+            isTyping = false;
+            clearTimeout(typingTimeout);
+        }
+
+        if (currentRecipient) {
+            // Mesajı şifrele
+            const encryptedText = await encryptMessageText(text);
+            const messageId = Date.now() + '-' + Math.random().toString(36).substr(2, 9);
+            
+            if (isCurrentChatGroup) {
+                // Grup Mesajı Gönder
+                socket.emit('group message', { groupId: currentRecipient, text: encryptedText, from: currentUsername, id: messageId, replyTo: messageToReply });
+            } else {
+                // Özel Mesaj Gönder
+                socket.emit('private message', { to: currentRecipient, text: encryptedText, from: currentUsername, id: messageId, replyTo: messageToReply });
+            }
+
+            // 2. Kendi ekranımızda göster
+            // Ekranda gösterirken şifresiz halini (text) kullanıyoruz
+            appendMessage(text, 'outgoing', 'Sen', messageId, 'sent');
+            
+            // 3. Sidebar'ı güncelle (Kendi gönderdiğimiz mesaj da listeyi yukarı taşımalı)
+            // Sidebar için de şifresiz metni kullanabiliriz ama fonksiyon decrypt bekliyor, o yüzden düz metni gönderiyoruz (decrypt fonksiyonu düz metni olduğu gibi döndürürse)
+            updateSidebarItem(currentRecipient, isCurrentChatGroup, encryptedText, messageId, false);
+
+            // 3. Input'u temizle ve arayüzü güncelle
+            messageInput.value = "";
+            closeReplyMode(); // Yanıt modunu kapat
+            updateIcon();
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+    }
+
+    // --- Sunucudan gelen mesajları dinleme ---
+    socket.on('private message', async function(data) {
+        // Kendi kendimize mesaj attığımızda yankıyı engelle (zaten giden mesaj olarak ekledik)
+        if (data.from === currentUsername) return;
+
+        const decryptedText = await decryptMessageText(data.text);
+
+        // Eğer şu an o kişiyle konuşuyorsak mesajı göster
+        if (currentRecipient === data.from) {
+            appendMessage(decryptedText, 'incoming', data.from, data.id, 'sent', data.replyTo, {});
+            // Mesajı okuduğumuzu bildir
+            socket.emit('mark messages read', { sender: data.from });
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        } else {
+            // Başka birinden mesaj geldiyse bildirim ver
+            updateSidebarItem(data.from, false, data.text, data.id, true);
+        }
+    });
+
+    // --- Grup Mesajlarını Dinleme ---
+    socket.on('group message', async function(data) {
+        const decryptedText = await decryptMessageText(data.text);
+        if (isCurrentChatGroup && currentRecipient === data.groupId) {
+            // Gelen mesajı göster (gönderen ismini belirt)
+            appendMessage(decryptedText, 'incoming', data.from, data.id, 'sent', data.replyTo, {});
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        } else {
+            updateSidebarItem(data.groupId, true, data.text, data.id, true);
+        }
+    });
+
+    // --- Anket Güncellemelerini Dinleme ---
+    socket.on('poll updated', function(data) {
+        // Mesajı bul ve içeriğini güncelle
+        const msgDiv = document.querySelector(`.message[data-id="${data.messageId}"]`);
+        if (msgDiv) {
+            updatePollUI(msgDiv, data.pollData);
+        }
+    });
+
+    // --- Reaksiyon Güncellemelerini Dinleme ---
+    socket.on('reaction update', function(data) {
+        renderReactions(data.messageId, data.reactions);
+    });
+
+    // --- Geçmiş Mesajları Yükleme ---
+    socket.on('history', async function(historyMessages) {
+        historyMessages.forEach(async (msg) => {
+            const decryptedText = await decryptMessageText(msg.text);
+            appendMessage(decryptedText, msg.from === currentUsername ? 'outgoing' : 'incoming', msg.from, msg.id, msg.status, msg.replyTo, msg.reactions);
+        });
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        // İçerik tam yüklendiğinde (örn. resimler) tekrar aşağı kaydır
+        setTimeout(() => {
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }, 100);
+    });
+
+    // --- Mesaj Silindiğinde ---
+    socket.on('message deleted', function({ messageId }) {
+        const msgDiv = document.querySelector(`.message[data-id="${messageId}"]`);
+        if (msgDiv) {
+            msgDiv.innerHTML = '🚫 Bu mesaj silindi <span class="message-time">' + msgDiv.querySelector('.message-time').innerText + '</span>';
+            msgDiv.style.fontStyle = 'italic';
+            msgDiv.style.color = '#667781';
+        }
+    });
+
+    // --- Mesaj Benden Silindiğinde ---
+    socket.on('message deleted for me', ({ messageId }) => {
+        const msgDiv = document.querySelector(`.message[data-id="${messageId}"]`);
+        if (msgDiv) msgDiv.remove();
+    });
+
+    // --- Mesajlar Okunduğunda (Mavi Tik) ---
+    socket.on('messages read', function(data) {
+        if (currentRecipient === data.by) {
+            document.querySelectorAll('.message.outgoing .message-status').forEach(el => {
+                el.classList.add('read');
+            });
+        }
+    });
+
+    // --- Yazıyor... (Typing) Mantığı ---
+    socket.on('typing', function(data) {
+        const statusDiv = document.querySelector('.chat-header .contact-info div:last-child');
+        
+        if (isCurrentChatGroup && data.isGroup && data.groupId === currentRecipient) {
+            groupTypingUsers.add(data.from);
+            const names = Array.from(groupTypingUsers).join(', ');
+            statusDiv.innerText = `${names} yazıyor...`;
+            statusDiv.style.color = '#00a884';
+        } else if (!isCurrentChatGroup && !data.isGroup && data.from === currentRecipient) {
+            statusDiv.innerText = 'Yazıyor...';
+            statusDiv.style.color = '#00a884';
+        }
+    });
+
+    socket.on('stop typing', function(data) {
+        const statusDiv = document.querySelector('.chat-header .contact-info div:last-child');
+
+        if (isCurrentChatGroup && data.isGroup && data.groupId === currentRecipient) {
+            groupTypingUsers.delete(data.from);
+            if (groupTypingUsers.size > 0) {
+                const names = Array.from(groupTypingUsers).join(', ');
+                statusDiv.innerText = `${names} yazıyor...`;
+                statusDiv.style.color = '#00a884';
+            } else {
+                statusDiv.innerText = 'Grup Katılımcıları';
+                statusDiv.style.color = '#667781';
+            }
+        } else if (!isCurrentChatGroup && !data.isGroup && data.from === currentRecipient) {
+            updateHeaderStatus(currentRecipient);
+        }
+    });
+
+    // --- Mesajı HTML'e ekleyen yardımcı fonksiyon ---
+    async function appendMessage(text, type, senderName, messageId, status, replyTo = null, reactions = {}) {
+        let timeString;
+        if (messageId) {
+            const timestamp = parseInt(messageId.split('-')[0]);
+            const date = new Date(timestamp);
+            timeString = date.getHours().toString().padStart(2, '0') + ':' + date.getMinutes().toString().padStart(2, '0');
+        } else {
+            const now = new Date();
+            timeString = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+        }
+
+        const messageDiv = document.createElement('div');
+        messageDiv.classList.add('message', type); // 'incoming' veya 'outgoing'
+        if (messageId) messageDiv.setAttribute('data-id', messageId);
+
+        function getRoleStyle(username) {
+            const roles = userProfiles[username]?.roles || [];
+            // Öncelik sırası: admin, moderator, sonra custom roller
+            if (roles.includes('admin')) return 'color: #512da8;';
+            if (roles.includes('moderator')) return 'color: #00695c;';
+            
+            for (const role of roles) {
+                if (customRoles[role] && customRoles[role].color) {
+                    return `color: ${customRoles[role].color};`;
+                }
+            }
+            return ''; // default color
+        }
+
+        // Gelen mesajsa ismini gösterelim
+        let senderHtml = '';
+        if (type === 'incoming' && isCurrentChatGroup) {
+            const roleStyle = getRoleStyle(senderName);
+            senderHtml = `<span class="sender-name" style="${roleStyle}">${senderName}</span>`;
+        }
+        
+        // Resim kontrolü (IMAGE: ile başlıyorsa resimdir)
+        let contentHtml = text;
+        
+        if (text.startsWith('IMAGE:')) {
+            const imgUrl = text.substring(6); // "IMAGE:" kısmını at
+            contentHtml = `<img src="${imgUrl}" class="chat-image" onclick="openModal(this.src)">`;
+        }
+        // Video kontrolü
+        else if (text.startsWith('VIDEO:')) {
+            const videoUrl = text.substring(6);
+            contentHtml = `<video src="${videoUrl}" controls class="chat-image" style="max-height: 300px;"></video>`;
+        }
+        // Ses kontrolü (AUDIO: ile başlıyorsa sestir)
+        else if (text.startsWith('AUDIO:')) {
+            const audioUrl = text.substring(6);
+            contentHtml = `<audio controls src="${audioUrl}"></audio>`;
+        }
+        // Anket kontrolü
+        else if (text.startsWith('POLL:')) {
+            contentHtml = generatePollHTML(JSON.parse(text.substring(5)), messageId);
+        }
+        // Dosya kontrolü
+        else if (text.startsWith('FILE:')) {
+            const fileData = JSON.parse(text.substring(5));
+            contentHtml = `
+                <div class="file-message">
+                    <div class="file-icon"><i class="fas fa-file-alt"></i></div>
+                    <div class="file-details">
+                        <div class="file-name">${escapeHtml(fileData.name)}</div>
+                        <div class="file-size">${formatBytes(fileData.size)}</div>
+                    </div>
+                    <a href="${fileData.url}" download="${fileData.name}" class="file-download"><i class="fas fa-download"></i></a>
+                </div>
+            `;
+        }
+
+        // Durum ikonu (Sadece giden mesajlar ve özel sohbetler için)
+        let statusHtml = '';
+        if (type === 'outgoing' && !isCurrentChatGroup) {
+            const isRead = status === 'read' ? 'read' : '';
+            statusHtml = `<span class="message-status ${isRead}"><i class="fas fa-check-double"></i></span>`;
+        }
+
+        // Yanıtlanan mesaj HTML'i
+        let replyHtml = '';
+        if (replyTo) {
+            let replyText = await decryptMessageText(replyTo.text);
+            
+            if (replyText.startsWith('IMAGE:')) replyText = '📷 Fotoğraf';
+            else if (replyText.startsWith('VIDEO:')) replyText = '🎥 Video';
+            else if (replyText.startsWith('AUDIO:')) replyText = '🎤 Sesli Mesaj';
+            else if (replyText.startsWith('POLL:')) replyText = '📊 Anket';
+            else if (replyText.startsWith('FILE:')) replyText = '📁 Dosya';
+
+            replyHtml = `<div class="message-reply-context" onclick="scrollToMessage('${replyTo.id}')">
+                <span style="font-weight:bold; color:#00a884; font-size: 12px; margin-bottom: 2px; display: block;">
+                    <i class="fas fa-reply" style="margin-right: 5px;"></i>Yanıtladı: ${replyTo.sender}
+                </span>
+                <span style="color:#54656f; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${replyText}</span>
+            </div>`;
+        }
+
+        messageDiv.innerHTML = `
+            <div class="reaction-btn" onclick="toggleReactionPicker(this, '${messageId}')"><i class="far fa-smile"></i></div>
+            ${senderHtml}
+            ${replyHtml}
+            ${contentHtml}
+            <div class="message-info">
+                <span class="message-time">${timeString}</span>${statusHtml}
+            </div>
+            <div class="message-reactions-container" id="reactions-${messageId}"></div>
+        `;
+        messagesContainer.appendChild(messageDiv);
+        
+        if (reactions) {
+            renderReactions(messageId, reactions);
+        }
+
+        // Sağ tık menüsü (herkes için yanıtla, sadece giden için sil)
+        messageDiv.addEventListener('contextmenu', function(e) {
+            e.preventDefault();
+            showContextMenu(e.pageX, e.pageY, messageId, type, senderName, text);
+        });
+    }
+
+    // --- Mesaja Odaklanma (Scroll) ---
+    function scrollToMessage(id) {
+        const el = document.querySelector(`.message[data-id="${id}"]`);
+        if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            el.style.backgroundColor = '#ccebdc'; // Vurgula
+            setTimeout(() => { el.style.backgroundColor = ''; }, 1000);
+        }
+    }
+
+    // --- Reaksiyon İşlemleri ---
+    function renderReactions(messageId, reactions) {
+        const container = document.getElementById(`reactions-${messageId}`);
+        if (!container) return;
+        
+        if (!reactions || Object.keys(reactions).length === 0) {
+            container.innerHTML = '';
+            return;
+        }
+        
+        // Reaksiyonları grupla
+        const counts = {};
+        let myReaction = null;
+        
+        for (const [user, emoji] of Object.entries(reactions)) {
+            if (!counts[emoji]) counts[emoji] = 0;
+            counts[emoji]++;
+            if (user === currentUsername) myReaction = emoji;
+        }
+        
+        let html = '';
+        for (const [emoji, count] of Object.entries(counts)) {
+            const isMine = emoji === myReaction ? 'my-reaction' : '';
+            html += `<div class="reaction-bubble ${isMine}" onclick="voteReaction('${messageId}', '${emoji}')">${emoji} ${count > 1 ? count : ''}</div>`;
+        }
+        container.innerHTML = html;
+    }
+
+    let activePicker = null;
+    function toggleReactionPicker(btn, messageId) {
+        if (activePicker) {
+            activePicker.remove();
+            activePicker = null;
+        }
+        
+        const picker = document.createElement('div');
+        picker.className = 'reaction-picker-popover';
+        picker.innerHTML = `
+            <span class="reaction-option" onclick="voteReaction('${messageId}', '👍')">👍</span>
+            <span class="reaction-option" onclick="voteReaction('${messageId}', '❤️')">❤️</span>
+            <span class="reaction-option" onclick="voteReaction('${messageId}', '😂')">😂</span>
+            <span class="reaction-option" onclick="voteReaction('${messageId}', '😮')">😮</span>
+            <span class="reaction-option" onclick="voteReaction('${messageId}', '😢')">😢</span>
+            <span class="reaction-option" onclick="voteReaction('${messageId}', '🙏')">🙏</span>
+        `;
+        
+        btn.parentElement.appendChild(picker);
+
+        // Dinamik olarak ortala
+        const pickerWidth = picker.offsetWidth;
+        const pickerHeight = picker.offsetHeight;
+        const btnWidth = btn.offsetWidth;
+        const btnHeight = btn.offsetHeight;
+
+        const leftPos = btn.offsetLeft + (btnWidth / 2) - (pickerWidth / 2);
+        const topPos = (btn.offsetTop - (btnHeight / 2)) - pickerHeight - 8;
+
+        picker.style.left = leftPos + 'px';
+        picker.style.top = topPos + 'px';
+
+        activePicker = picker;
+        
+        // Dışarı tıklayınca kapat
+        setTimeout(() => {
+            const closeHandler = (e) => {
+                if (!picker.contains(e.target) && e.target !== btn) {
+                    picker.remove();
+                    activePicker = null;
+                    document.removeEventListener('click', closeHandler);
+                }
+            };
+            document.addEventListener('click', closeHandler);
+        }, 0);
+    }
+    
+    function voteReaction(messageId, reaction) {
+        socket.emit('add reaction', { messageId, reaction });
+        if (activePicker) {
+            activePicker.remove();
+            activePicker = null;
+        }
+    }
+
+    // --- Anket HTML Oluşturucu ---
+    function escapeHtml(text) {
+        if (!text) return text;
+        return text
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+    }
+
+    function generatePollHTML(pollData, messageId) {
+        pollDataMap[messageId] = pollData; // Veriyi sakla
+        let optionsHtml = '';
+        const totalVotes = pollData.options.reduce((acc, opt) => acc + opt.votes.length, 0);
+        let maxVotes = 0;
+        if (totalVotes > 0) {
+            maxVotes = Math.max(...pollData.options.map(o => o.votes.length));
+        }
+
+        pollData.options.forEach(opt => {
+            const voteCount = opt.votes.length;
+            const isVoted = opt.votes.includes(currentUsername);
+            const percentage = totalVotes === 0 ? 0 : Math.round((voteCount / totalVotes) * 100);
+
+            // Avatarları hazırla (en fazla 3 tane)
+            let avatarsHtml = '';
+            const displayVotes = opt.votes.slice(0, 3);
+            if (displayVotes.length > 0) {
+                avatarsHtml = '<div class="poll-avatars">';
+                displayVotes.forEach(voter => {
+                    if (userProfiles[voter] && userProfiles[voter].avatar) {
+                        avatarsHtml += `<img src="${userProfiles[voter].avatar}" class="poll-avatar-img">`;
+                    } else {
+                        avatarsHtml += `<div class="poll-avatar-img" style="background:#dfe1e5; display:flex; justify-content:center; align-items:center; font-size:9px; color:#54656f; border: 2px solid #fff;">${voter.charAt(0).toUpperCase()}</div>`;
+                    }
+                });
+                avatarsHtml += '</div>';
+            }
+
+            optionsHtml += `
+                <div class="poll-option ${isVoted ? 'voted' : ''}" onclick="votePoll('${messageId}', ${opt.id})">
+                    <div class="poll-option-fill" style="width: ${percentage}%"></div>
+                    <div class="poll-option-content">
+                        <div class="poll-option-left">
+                            <div class="poll-checkbox"><i class="fas fa-check"></i></div>
+                            <span class="poll-option-text">${escapeHtml(opt.text)}</span>
+                        </div>
+                        <div class="poll-option-right">
+                            ${avatarsHtml}
+                            <span class="poll-vote-count">${voteCount > 0 ? voteCount : ''}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+
+        return `
+            <div class="poll-message">
+                <div class="poll-question">${escapeHtml(pollData.question)}</div>
+                <div class="poll-options-container">${optionsHtml}</div>
+                <div class="poll-footer" onclick="openPollDetails('${messageId}')">Oyları görüntüle</div>
+            </div>
+        `;
+    }
+
+    function updatePollUI(msgDiv, pollData) {
+        const pollMessageDiv = msgDiv.querySelector('.poll-message');
+        if (pollMessageDiv) {
+            const newContent = generatePollHTML(pollData, msgDiv.getAttribute('data-id'));
+            pollMessageDiv.outerHTML = newContent;
+        }
+    }
+
+    // --- Arayüz etkileşimleri (İkon değiştirme vb.) ---
+    function updateIcon() {
+        if (messageInput.value.trim() !== "") {
+            micIcon.classList.remove('fa-microphone');
+            micIcon.classList.add('fa-paper-plane');
+        } else {
+            micIcon.classList.remove('fa-paper-plane');
+            micIcon.classList.add('fa-microphone');
+        }
+    }
+
+    // --- Olay dinleyicileri ---
+    sendButton.addEventListener('click', function() {
+        if (messageInput.value.trim() !== "") {
+            sendMessage();
+        } else {
+            // toggleRecording(); // Sesli mesaj özelliği eklenecek
+            alert('Sesli mesaj özelliği yakında!');
+        }
+    });
+    messageInput.addEventListener('keypress', function (e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            sendMessage();
+        }
+    });
+    messageInput.addEventListener('input', updateIcon);
+    
+    messageInput.addEventListener('input', function() {
+        if (messageInput.value.trim() !== "" && !isRecording) {
+            if (!isTyping) {
+                isTyping = true;
+                socket.emit('typing', { to: currentRecipient, isGroup: isCurrentChatGroup });
+            }
+            clearTimeout(typingTimeout);
+            typingTimeout = setTimeout(() => {
+                isTyping = false;
+                socket.emit('stop typing', { to: currentRecipient, isGroup: isCurrentChatGroup });
+            }, 2000);
+        } else if (isTyping && messageInput.value.trim() === "") {
+             isTyping = false;
+             clearTimeout(typingTimeout);
+             socket.emit('stop typing', { to: currentRecipient, isGroup: isCurrentChatGroup });
+        }
+    });
+
+    // --- Arama Fonksiyonu (Sol Menü) ---
+    searchInput.addEventListener('input', function() {
+        const filter = searchInput.value.toLowerCase();
+        document.querySelectorAll('.contact').forEach(contact => {
+            const name = contact.querySelector('.contact-name').innerText.toLowerCase();
+            contact.style.display = name.includes(filter) ? "flex" : "none";
+        });
+    });
+
+    // --- Emoji Butonu ---
+    emojiBtn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        emojiPicker.style.display = (emojiPicker.style.display === 'grid') ? 'none' : 'grid';
+        plusMenu.style.display = 'none';
+    });
+
+    emojiPicker.addEventListener('click', function(e) {
+        if (e.target.tagName === 'SPAN') {
+            messageInput.value += e.target.innerText;
+            messageInput.focus();
+            updateIcon();
+        }
+    });
+
+    // --- Artı Butonu ---
+    plusBtn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        plusMenu.style.display = (plusMenu.style.display === 'flex') ? 'none' : 'flex';
+        emojiPicker.style.display = 'none';
+    });
+
+    // --- Dosya Yükleme Fonksiyonu (Global) ---
+    window.triggerFileSelect = function() {
+        const fileInput = document.getElementById('globalFileInput');
+        if (fileInput) {
+            fileInput.value = ''; // Seçimi sıfırla
+            fileInput.click();
+        }
+        document.getElementById('plusMenu').style.display = 'none';
+    };
+
+    // --- Kullanıcı Listesi İşlemleri ---
+    // DİKKAT: Artık herkesi otomatik eklemiyoruz. Sadece listeyi güncelliyoruz.
+    socket.on('user list', (users) => {
+        allUsersList = users;
+        // Eğer arkadaş modalı açıksa listeyi güncelle
+        if (document.getElementById('friendsModal').style.display === 'flex') {
+            renderFriendsModal();
+        }
+        // Eğer son sohbet özelse ve henüz açılmadıysa geri yükle
+        if (savedChat && !savedChat.isGroup && !currentRecipient && users.includes(savedChat.recipient)) {
+            startChat(savedChat.recipient, false);
+        }
+    });
+    
+    socket.on('new user', (username) => {
+        if (!allUsersList.includes(username)) {
+            allUsersList.push(username);
+        }
+    });
+
+    socket.on('group list', (groups) => {
+        allGroups = groups;
+        contactList.querySelectorAll('.contact[id^="group-"]').forEach(el => el.remove());
+        for (const id in groups) {
+            addGroupToSidebar(id, groups[id]);
+        }
+        
+        // Eğer son sohbet grupsa ve henüz açılmadıysa geri yükle
+        if (savedChat && savedChat.isGroup && !currentRecipient && allGroups[savedChat.recipient]) {
+            startChat(savedChat.recipient, true);
+        }
+    });
+
+    socket.on('new group', (group) => {
+        allGroups[group.id] = group;
+        addGroupToSidebar(group.id, group);
+    });
+
+    socket.on('group update', (groupUpdate) => {
+        const { groupId, name, avatar } = groupUpdate;
+        const groupEl = document.getElementById('group-' + groupId);
+        if (groupEl) {
+            if (avatar) groupEl.querySelector('.user-avatar').innerHTML = `<img src="${avatar}">`;
+            if (name) groupEl.querySelector('.contact-name').innerText = name;
+        }
+        if (isCurrentChatGroup && currentRecipient === groupId) {
+            if (avatar) document.querySelector('.chat-header .user-avatar').innerHTML = `<img src="${avatar}">`;
+            if (name) document.querySelector('.chat-header .contact-name').innerText = name;
+            // Grup ayarları açıksa güncelle
+            if (document.getElementById('groupSettingsModal').style.display === 'flex') {
+                if (name) document.getElementById('groupSettingsName').innerText = name;
+                if (avatar) document.getElementById('groupSettingsAvatarImg').src = avatar;
+                if (groupUpdate.members) openGroupSettings(groupId); // Listeyi yenilemek için
+            }
+        }
+    });
+
+    socket.on('group deleted', (groupId) => {
+        // Listeden kaldır
+        const el = document.getElementById('group-' + groupId);
+        if (el) el.remove();
+        if (allGroups[groupId]) delete allGroups[groupId];
+
+        // Eğer o grup açıksa ana ekrana dön
+        if (isCurrentChatGroup && currentRecipient === groupId) {
+            welcomeScreen.style.display = 'flex';
+            chatInterface.style.display = 'none';
+            currentRecipient = null;
+            isCurrentChatGroup = false;
+            localStorage.removeItem('lastChat');
+        }
+    });
+
+    socket.on('removed from group', (groupId) => {
+        document.getElementById('group-' + groupId)?.remove();
+        if (isCurrentChatGroup && currentRecipient === groupId) {
+            welcomeScreen.style.display = 'flex';
+            chatInterface.style.display = 'none';
+            alert('Bu gruptan çıkarıldınız.');
+        }
+    });
+
+    function findUserById() {
+        const id = document.getElementById('friendIdInput').value;
+        if (id) {
+            socket.emit('find user by id', id);
+            document.getElementById('findUserResult').innerHTML = 'Aranıyor...';
+        }
+    }
+
+    socket.on('user found', (user) => {
+        const resultDiv = document.getElementById('findUserResult');
+        const avatar = user.avatar || `https://ui-avatars.com/api/?name=${user.username}`;
+        resultDiv.innerHTML = `
+            <div class="friend-list-item">
+                <div style="display:flex; align-items:center;">
+                    <img src="${avatar}" style="width:40px; height:40px; border-radius:50%; margin-right:10px;">
+                    <span>${user.username}</span>
+                </div>
+                <button class="friend-action-btn btn-add" onclick="sendFriendRequestFromSearch('${user.username}', this)"><i class="fas fa-user-plus"></i> Ekle</button>
+            </div>
+        `;
+    });
+
+    socket.on('user not found', (id) => {
+        document.getElementById('findUserResult').innerHTML = `<div style="text-align:center; color:#d32f2f;">'${id}' ID'li kullanıcı bulunamadı.</div>`;
+    });
+
+    function sendFriendRequestFromSearch(username, btn) {
+        socket.emit('send friend request', username);
+        btn.innerText = 'İstek Gönderildi';
+        btn.disabled = true;
+        btn.style.backgroundColor = '#ccc';
+    }
+
+    // --- Arkadaşlık Olayları ---
+    socket.on('my friends', (data) => {
+        const oldFriends = new Set(myFriendsData.friends);
+        myFriendsData = data;
+        const newFriends = new Set(myFriendsData.friends);
+        
+        // Arkadaşları sidebar'a ekle
+        data.friends.forEach(addUserToSidebar);
+
+        // Çıkarılan arkadaşları UI'dan kaldır (eğer sohbet geçmişi yoksa)
+        oldFriends.forEach(friend => {
+            if (!newFriends.has(friend)) {
+                // Arkadaşlıktan çıkarıldı. Sohbet geçmişi var mı kontrol et.
+                if (!lastMessagesData[friend]) {
+                    const friendEl = document.getElementById('user-' + friend);
+                    if (friendEl) friendEl.remove();
+                }
+            }
+        });
+        
+        // İstek sayısını güncelle
+        const badge = document.getElementById('reqCountBadge');
+        if (data.requests.length > 0) {
+            badge.innerText = data.requests.length;
+            badge.style.display = 'inline-block';
+        } else {
+            badge.style.display = 'none';
+        }
+
+        // Modalı güncelle
+        if (document.getElementById('friendsModal').style.display === 'flex') {
+            renderFriendsModal();
+        }
+    });
+
+    let activeFriendTab = 'list';
+    function openFriendsModal() {
+        document.getElementById('friendsModal').style.display = 'flex';
+        renderFriendsModal();
+    }
+
+    function switchFriendTab(tab) {
+        activeFriendTab = tab;
+        document.querySelectorAll('.friend-tab-btn').forEach(btn => btn.classList.remove('active'));
+        event.currentTarget.classList.add('active');
+        renderFriendsModal();
+    }
+
+    function renderFriendsModal() {
+        const container = document.getElementById('friendTabContent');
+        container.innerHTML = '';
+
+        if (activeFriendTab === 'list') {
+            if (myFriendsData.friends.length === 0) {
+                container.innerHTML = '<div style="text-align:center; color:#666; margin-top:20px;">Henüz arkadaşınız yok.</div>';
+            } else {
+                myFriendsData.friends.forEach(friend => {
+                    const avatar = userProfiles[friend]?.avatar || `https://ui-avatars.com/api/?name=${friend}`;
+                    container.innerHTML += `
+                        <div class="friend-list-item">
+                            <div style="display:flex; align-items:center;">
+                                <img src="${avatar}" style="width:40px; height:40px; border-radius:50%; margin-right:10px;">
+                                <span>${friend}</span>
+                            </div>
+                            <div>
+                                <button class="friend-action-btn btn-add" onclick="startChat('${friend}', false); document.getElementById('friendsModal').style.display='none';"><i class="fas fa-comment"></i> Mesaj</button>
+                                <button class="friend-action-btn btn-reject" onclick="socket.emit('remove friend', '${friend}')"><i class="fas fa-trash"></i></button>
+                            </div>
+                        </div>`;
+                });
+            }
+        } else if (activeFriendTab === 'requests') {
+            if (myFriendsData.requests.length === 0) {
+                container.innerHTML = '<div style="text-align:center; color:#666; margin-top:20px;">Gelen istek yok.</div>';
+            } else {
+                myFriendsData.requests.forEach(req => {
+                    const avatar = userProfiles[req]?.avatar || `https://ui-avatars.com/api/?name=${req}`;
+                    container.innerHTML += `
+                        <div class="friend-list-item">
+                            <div style="display:flex; align-items:center;">
+                                <img src="${avatar}" style="width:40px; height:40px; border-radius:50%; margin-right:10px;">
+                                <span>${req}</span>
+                            </div>
+                            <div>
+                                <button class="friend-action-btn btn-add" onclick="socket.emit('accept friend request', '${req}')">Kabul Et</button>
+                                <button class="friend-action-btn btn-reject" onclick="socket.emit('reject friend request', '${req}')">Reddet</button>
+                            </div>
+                        </div>`;
+                });
+            }
+        } else if (activeFriendTab === 'add') {
+            container.innerHTML = `
+                <div style="padding: 10px;">
+                    <p style="color: #666; margin-bottom: 10px;">Arkadaş eklemek için kullanıcının ID'sini girin.</p>
+                    <div style="display:flex; gap: 10px;">
+                        <input type="text" id="friendIdInput" placeholder="Kullanıcı ID'si" class="input-box" style="width: 100%; border: 1px solid #ccc;">
+                        <button class="btn-add" onclick="findUserById()">Ara</button>
+                    </div>
+                    <div id="findUserResult" style="margin-top: 20px;"></div>
+                </div>
+            `;
+        }
+    }
+
+    function addUserToSidebar(username) {
+        if (document.getElementById('user-' + username)) return;
+        
+        let avatarContent = userProfiles[username]?.avatar ? `<img src="${userProfiles[username].avatar}">` : username.charAt(0).toUpperCase();
+        let displayName = username;
+        if (userProfiles[username]?.isEmailVerified) {
+            displayName += ' <i class="fas fa-check-circle" style="color: #00a884; font-size: 14px; margin-left: 4px;" title="Doğrulanmış Kullanıcı"></i>';
+        }
+        if (username === currentUsername) {
+            displayName += " (Siz)";
+        }
+
+        const contactDiv = document.createElement('div');
+        contactDiv.className = 'contact';
+        contactDiv.id = 'user-' + username;
+        contactDiv.innerHTML = `
+            <div class="user-avatar" style="background-color: #00a884;">${avatarContent}</div>
+            <div class="contact-info">
+                <div class="contact-header-row">
+                    <div class="contact-name">${displayName}</div>
+                    <div class="message-time-sidebar"></div>
+                </div>
+                <div class="last-message"></div>
+            </div>
+            <div class="unread-badge" style="display:none; background-color: #25d366; color: white; width: 20px; height: 20px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 12px; display: none;">0</div>
+        `;
+        contactDiv.onclick = () => startChat(username, false);
+        contactList.insertBefore(contactDiv, contactList.firstChild);
+
+        // Eğer bu kişi için son mesaj verisi varsa hemen güncelle
+        if (lastMessagesData[username]) {
+            updateSidebarItem(username, false, lastMessagesData[username].text, lastMessagesData[username].id, false);
+        }
+    }
+
+    function addGroupToSidebar(groupId, groupData) {
+        const avatarContent = groupData.avatar ? `<img src="${groupData.avatar}">` : `<i class="fas fa-users"></i>`;
+        const contactDiv = document.createElement('div');
+        contactDiv.className = 'contact';
+        contactDiv.id = 'group-' + groupId;
+        contactDiv.innerHTML = `
+            <div class="user-avatar" style="background-color: #607d8b;">${avatarContent}</div>
+            <div class="contact-info">
+                <div class="contact-header-row">
+                    <div class="contact-name">${groupData.name}</div>
+                    <div class="message-time-sidebar"></div>
+                </div>
+                <div class="last-message"></div>
+            </div>
+             <div class="unread-badge" style="display:none; background-color: #25d366; color: white; width: 20px; height: 20px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 12px; display: none;">0</div>
+        `;
+        contactDiv.onclick = () => startChat(groupId, true, groupData.name, groupData);
+        contactList.insertBefore(contactDiv, contactList.firstChild);
+
+        // Eğer bu grup için son mesaj verisi varsa hemen güncelle
+        if (lastMessagesData[groupId]) {
+            updateSidebarItem(groupId, true, lastMessagesData[groupId].text, lastMessagesData[groupId].id, false);
+        }
+    }
+
+    function startChat(recipientId, isGroup, groupName = null, groupData = null) {
+        // Mobil görünüm geçişi
+        if (window.innerWidth <= 768) {
+            document.querySelector('.sidebar').classList.add('hidden');
+            document.querySelector('.chat-area').classList.add('active');
+        }
+
+        if (isGroup && !groupData) groupData = allGroups[recipientId];
+        
+        currentRecipient = recipientId;
+        isCurrentChatGroup = isGroup;
+        activeGroupDetails = groupData;
+
+        const chatInputArea = document.querySelector('.chat-input-area');
+        const blockedBanner = document.getElementById('blocked-banner');
+        
+        // Engelleme durumunu sıfırla
+        chatInputArea.style.display = 'flex';
+        blockedBanner.style.display = 'none';
+        blockedBanner.onclick = null;
+        document.querySelector('.chat-header').style.cursor = 'default';
+
+        
+        // Sohbet durumunu kaydet
+        localStorage.setItem('lastChat', JSON.stringify({ recipient: recipientId, isGroup: isGroup }));
+        
+        const el = document.getElementById(isGroup ? 'group-' + recipientId : 'user-' + recipientId);
+        if (el) el.querySelector('.unread-badge').style.display = 'none';
+
+        welcomeScreen.style.display = 'none';
+        chatInterface.style.display = 'flex';
+        messagesContainer.innerHTML = '';
+
+        socket.emit('get history', { withUser: recipientId, isGroup });
+        
+        const headerName = document.querySelector('.chat-header .contact-name');
+        const headerStatus = document.querySelector('.chat-header .contact-info div:last-child');
+        const headerAvatar = document.querySelector('.chat-header .user-avatar');
+        const chatHeader = document.querySelector('.chat-header');
+
+        if (isGroup) {
+            headerName.innerText = groupName;
+            // Grup üyelerini göster
+            headerStatus.innerText = groupData.members.map(m => m === currentUsername ? 'Sen' : m).join(', ');
+            headerStatus.style.whiteSpace = 'nowrap';
+            headerStatus.style.overflow = 'hidden';
+            headerStatus.style.textOverflow = 'ellipsis';
+            headerStatus.style.maxWidth = '400px';
+            headerAvatar.innerHTML = groupData?.avatar ? `<img src="${groupData.avatar}">` : '<i class="fas fa-users"></i>';
+            chatHeader.onclick = (e) => !e.target.closest('.header-icons') && openGroupSettings(recipientId);
+            chatHeader.style.cursor = 'pointer';
+        } else {
+            socket.emit('mark messages read', { sender: recipientId });
+            let displayName = recipientId === currentUsername ? recipientId + " (Siz)" : recipientId;
+            if (userProfiles[recipientId]?.isEmailVerified) {
+                displayName += ' <i class="fas fa-check-circle" style="color: #00a884; font-size: 14px; margin-left: 4px;" title="Doğrulanmış Kullanıcı"></i>';
+            }
+            headerName.innerHTML = displayName;
+            updateHeaderStatus(recipientId);
+            headerAvatar.innerHTML = userProfiles[recipientId]?.avatar ? `<img src="${userProfiles[recipientId].avatar}">` : recipientId.charAt(0).toUpperCase();
+            chatHeader.onclick = (e) => !e.target.closest('.header-icons') && openContactInfo(recipientId);
+            chatHeader.style.cursor = 'pointer';
+
+            // --- ENGELLEME KONTROLÜ ---
+            const iBlockedThem = userProfiles[currentUsername]?.blocked?.includes(recipientId);
+            const theyBlockedMe = userProfiles[recipientId]?.blocked?.includes(currentUsername);
+
+            if (iBlockedThem) {
+                chatInputArea.style.display = 'none';
+                blockedBanner.style.display = 'block';
+                blockedBanner.innerText = `Bu kişiyi engellediniz. Engeli kaldırmak için dokunun.`;
+                blockedBanner.onclick = () => unblockUser(recipientId);
+            } else if (theyBlockedMe) {
+                chatInputArea.style.display = 'none';
+                blockedBanner.style.display = 'block';
+                blockedBanner.innerText = `Bu kişiye mesaj gönderemezsiniz.`;
+            }
+        }
+    }
+
+    function backToSidebar() {
+        document.querySelector('.sidebar').classList.remove('hidden');
+        document.querySelector('.chat-area').classList.remove('active');
+    }
+
+    async function handleFileUpload(input) {
+        if (!input.files || !input.files[0]) return;
+        console.log("Dosya yükleme başlatılıyor:", input.files[0].name);
+        
+        if (!currentRecipient) {
+            alert("Lütfen önce bir sohbet seçin.");
+            return;
+        }
+        
+        // Yükleme göstergesi (ikonu değiştir)
+        const btn = document.getElementById('btnAttachment');
+        const icon = btn ? btn.querySelector('i') : null;
+        if (icon) icon.className = 'fas fa-spinner fa-spin';
+
+        const formData = new FormData();
+        formData.append('file', input.files[0]);
+        try {
+            const res = await fetch('/upload', { method: 'POST', body: formData });
+            if (!res.ok) {
+                let errorMsg = `Sunucu hatası: ${res.status}`;
+                try {
+                    const errData = await res.json();
+                    if (errData.error) errorMsg = errData.error;
+                } catch(e) {}
+                throw new Error(errorMsg);
+            }
+            
+            const data = await res.json();
+            if (data.url) {
+                let msgText, encryptedText;
+                if (data.mimetype.startsWith('image/')) {
+                    msgText = 'IMAGE:' + data.url;
+                } else if (data.mimetype.startsWith('video/')) {
+                    msgText = 'VIDEO:' + data.url;
+                } else {
+                    msgText = 'FILE:' + JSON.stringify({ url: data.url, name: data.originalName, size: data.size });
+                }
+
+                encryptedText = await encryptMessageText(msgText);
+                const messageId = Date.now() + '-' + Math.random().toString(36).substr(2, 9);
+                const emitEvent = isCurrentChatGroup ? 'group message' : 'private message';
+                const payload = isCurrentChatGroup 
+                    ? { groupId: currentRecipient, text: encryptedText, from: currentUsername, id: messageId, replyTo: messageToReply }
+                    : { to: currentRecipient, text: encryptedText, from: currentUsername, id: messageId, replyTo: messageToReply };
+                socket.emit(emitEvent, payload);
+                appendMessage(msgText, 'outgoing', 'Sen', messageId, 'sent', messageToReply, {});
+                // Sidebar güncelle
+                updateSidebarItem(currentRecipient, isCurrentChatGroup, encryptedText, messageId, false);
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+                closeReplyMode(); // Yanıt modunu kapat
+            }
+        } catch (error) {
+            console.error('Yükleme hatası:', error);
+            alert('Dosya yüklenirken bir hata oluştu: ' + error.message);
+        } finally {
+            input.value = ''; // Dosya seçimini sıfırla
+            // İkonu geri getir
+            if (icon) icon.className = 'fas fa-paperclip';
+        }
+    }
+
+    async function replyToMessageAction() {
+        if (!messageToReply) return;
+        const preview = document.getElementById('replyPreview');
+        let displayText = messageToReply.text;
+        if (displayText.startsWith('IMAGE:')) displayText = '📷 Fotoğraf';
+        else if (displayText.startsWith('VIDEO:')) displayText = '🎥 Video';
+        else if (displayText.startsWith('AUDIO:')) displayText = '🎤 Sesli Mesaj';
+        else if (displayText.startsWith('POLL:')) displayText = '📊 Anket';
+        else if (displayText.startsWith('FILE:')) displayText = '📁 Dosya';
+        
+        document.getElementById('replySender').innerHTML = `<i class="fas fa-reply"></i> Yanıtlanıyor: ${messageToReply.sender}`;
+        document.getElementById('replyText').innerText = displayText;
+        preview.style.display = 'block';
+        messageInput.focus();
+        contextMenu.style.display = 'none';
+    }
+
+    function closeReplyMode() {
+        document.getElementById('replyPreview').style.display = 'none';
+        messageToReply = null;
+    }
+
+    function openModal(src) { modal.style.display = "flex"; modalImg.src = src; }
+    function closeModal() { modal.style.display = "none"; }
+    modal.addEventListener('click', (e) => e.target === modal && closeModal());
+
+    function openPollModal() {
+        pollModal.style.display = 'flex';
+        plusMenu.style.display = 'none';
+        document.getElementById('pollQuestionInput').value = '';
+        document.getElementById('pollOptionsList').innerHTML = '';
+        addPollOptionInput(); addPollOptionInput();
+    }
+    function closePollModal() { pollModal.style.display = 'none'; }
+
+    function addPollOptionInput() {
+        const pollOptionsList = document.getElementById('pollOptionsList');
+        const div = document.createElement('div');
+        div.style.cssText = "display:flex; align-items:center; margin-bottom:10px; background:white; border-radius:8px; padding:5px 10px;";
+        div.innerHTML = `<i class="fas fa-bars" style="color:#d1d7db; margin-right:15px;"></i><input type="text" class="input-box poll-option-input" style="border:none; background:transparent;" placeholder="Seçenek">`;
+        pollOptionsList.appendChild(div);
+    }
+
+    function previewGroupAvatar(event) {
+        const reader = new FileReader();
+        reader.onload = function() {
+            const preview = document.getElementById('groupAvatarPreview');
+            preview.src = reader.result;
+            preview.style.display = 'block';
+            const cam = document.getElementById('groupAvatarCamIcon');
+            if (cam) cam.style.display = 'none';
+        };
+        if (event.target.files[0]) {
+            reader.readAsDataURL(event.target.files[0]);
+        } else {
+            document.getElementById('groupAvatarPreview').style.display = 'none';
+            const cam = document.getElementById('groupAvatarCamIcon');
+            if (cam) cam.style.display = '';
+        }
+    }
+
+    async function createPoll() {
+        const question = document.getElementById('pollQuestionInput').value.trim();
+        const options = Array.from(document.querySelectorAll('.poll-option-input'))
+            .map((input, index) => ({ id: index, text: input.value.trim(), votes: [] }))
+            .filter(opt => opt.text);
+
+        if (question && options.length >= 2) {
+            const msgText = 'POLL:' + JSON.stringify({ question, options });
+            const encryptedText = await encryptMessageText(msgText);
+            const messageId = Date.now() + '-' + Math.random().toString(36).substr(2, 9);
+            const emitEvent = isCurrentChatGroup ? 'group message' : 'private message';
+            const payload = isCurrentChatGroup 
+                ? { groupId: currentRecipient, text: encryptedText, from: currentUsername, id: messageId }
+                : { to: currentRecipient, text: encryptedText, from: currentUsername, id: messageId };
+            socket.emit(emitEvent, payload);
+            appendMessage(msgText, 'outgoing', 'Sen', messageId, 'sent', null, {});
+            // Sidebar güncelle
+            updateSidebarItem(currentRecipient, isCurrentChatGroup, encryptedText, messageId, false);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            closePollModal();
+        } else {
+            alert('Lütfen bir soru ve en az 2 seçenek girin.');
+        }
+    }
+
+    function votePoll(messageId, optionId) { socket.emit('vote poll', { messageId, optionId }); }
+
+    let gmSelectedMembers = {}; // { username: avatarUrl }
+
+    function selectGroupType(type) {
+        document.getElementById('groupTypeInput').value = type;
+        document.getElementById('typePublicBtn').classList.toggle('active', type === 'public');
+        document.getElementById('typePrivateBtn').classList.toggle('active', type === 'private');
+    }
+
+    function renderSelectedChips() {
+        const chips = document.getElementById('selectedChips');
+        chips.innerHTML = Object.keys(gmSelectedMembers).map(name =>
+            `<div class="gm-chip">${name}<span class="gm-chip-x" onclick="gmRemoveMember('${name}')">✕</span></div>`
+        ).join('');
+    }
+
+    function gmRemoveMember(name) {
+        delete gmSelectedMembers[name];
+        const cb = userSelectList.querySelector(`input[value="${name}"]`);
+        if (cb) cb.checked = false;
+        renderSelectedChips();
+    }
+
+    function filterMemberList(query) {
+        const items = userSelectList.querySelectorAll('.user-select-item');
+        items.forEach(item => {
+            const name = item.querySelector('.usi-name').textContent.toLowerCase();
+            item.style.display = name.includes(query.toLowerCase()) ? '' : 'none';
+        });
+    }
+
+    function openGroupModal() {
+        gmSelectedMembers = {};
+        groupModal.style.display = 'flex';
+        document.getElementById('groupNameInput').value = '';
+        document.getElementById('groupDescriptionInput').value = '';
+        document.getElementById('groupAvatarPreview').style.display = 'none';
+        const cam = document.getElementById('groupAvatarCamIcon');
+        if (cam) cam.style.display = '';
+        groupAvatarFileInput.value = '';
+        document.getElementById('memberSearchInput').value = '';
+        document.getElementById('selectedChips').innerHTML = '';
+        selectGroupType('public');
+
+        // Kişileri listele (avatar ile)
+        userSelectList.innerHTML = '';
+        document.querySelectorAll('.contact-list .contact:not([id^="group-"])').forEach(c => {
+            const name = c.querySelector('.contact-name')?.innerText;
+            if (!name || name === currentUsername) return;
+            const avatarImg = c.querySelector('.contact-avatar img');
+            const avatarUrl = avatarImg ? avatarImg.src : '';
+            const initials = name.charAt(0).toUpperCase();
+            const avatarHtml = avatarUrl
+                ? `<img src="${avatarUrl}" onerror="this.style.display='none'">`
+                : initials;
+            const item = document.createElement('div');
+            item.className = 'user-select-item';
+            item.innerHTML = `
+                <input type="checkbox" value="${name}" onchange="gmToggleMember(this, '${name}', '${avatarUrl}')">
+                <div class="usi-avatar">${avatarHtml}</div>
+                <span class="usi-name">${name}</span>
+            `;
+            item.onclick = (e) => { if (e.target.tagName !== 'INPUT') item.querySelector('input').click(); };
+            userSelectList.appendChild(item);
+        });
+    }
+
+    function gmToggleMember(cb, name, avatar) {
+        if (cb.checked) gmSelectedMembers[name] = avatar;
+        else delete gmSelectedMembers[name];
+        renderSelectedChips();
+    }
+
+    function closeGroupModal() {
+        groupModal.style.display = 'none';
+        gmSelectedMembers = {};
+    }
+
+    function createGroup() {
+        const groupName = document.getElementById('groupNameInput').value.trim();
+        const groupDescription = document.getElementById('groupDescriptionInput').value.trim();
+        const groupType = document.getElementById('groupTypeInput').value;
+        const members = Object.keys(gmSelectedMembers);
+        const avatarFile = groupAvatarFileInput.files[0];
+
+        if (!groupName) { alert('Lütfen bir grup adı girin.'); return; }
+        if (members.length === 0) { alert('Lütfen en az bir katılımcı seçin.'); return; }
+
+        const doEmit = (avatarBase64) => {
+            socket.emit('create group', { name: groupName, members, description: groupDescription, type: groupType, avatarBase64: avatarBase64 || null });
+            closeGroupModal();
+        };
+
+        if (avatarFile) {
+            const reader = new FileReader();
+            reader.onload = (e) => doEmit(e.target.result);
+            reader.readAsDataURL(avatarFile);
+        } else {
+            doEmit(null);
+        }
+    }
+
+    function showContextMenu(x, y, id, type, sender, text) {
+        messageToDeleteId = id;
+        messageToReply = { id, sender, text }; // text burada düz metin olmalı (appendMessage'a düz geliyor)
+        contextMenu.style.display = 'block';
+        contextMenu.style.left = x + 'px';
+        contextMenu.style.top = y + 'px';
+        
+        // "Herkesten Sil" sadece kendi mesajlarımız için
+        const deleteForEveryoneBtn = document.getElementById('deleteForEveryoneBtn');
+        if (deleteForEveryoneBtn) {
+            deleteForEveryoneBtn.style.display = (type === 'outgoing') ? 'block' : 'none';
+        }
+    }
+
+    function deleteMessageAction() {
+        if (messageToDeleteId) socket.emit('delete message', messageToDeleteId);
+        contextMenu.style.display = 'none';
+    }
+
+    function deleteMessageForMeAction() {
+        if (messageToDeleteId) socket.emit('delete message for me', messageToDeleteId);
+        contextMenu.style.display = 'none';
+    }
+
+    function removeFriendFromInfo(username) {
+        if (confirm(`${username} kişisini arkadaşlıktan çıkarmak istediğinize emin misiniz?`)) {
+            socket.emit('remove friend', username);
+            document.getElementById('contactInfoModal').style.display = 'none';
+        }
+    }
+
+    function openChatInfo() {
+        if (isCurrentChatGroup && currentRecipient) {
+            openGroupSettings(currentRecipient);
+        } else if (currentRecipient) {
+            openContactInfo(currentRecipient);
+        }
+    }
+
+    // --- Grup Ayarları ve Kişi Bilgisi Fonksiyonları ---
+    
+    function openGroupSettings(groupId) {
+        const group = allGroups[groupId];
+        if (!group) return;
+
+        document.getElementById('groupSettingsModal').style.display = 'flex';
+        document.getElementById('groupSettingsName').innerText = group.name;
+        document.getElementById('groupSettingsDescription').innerText = group.description || '—';
+
+        // Avatar
+        const img = document.getElementById('groupSettingsAvatarImg');
+        const icon = document.getElementById('groupSettingsAvatarIcon');
+        if (group.avatar) {
+            img.src = group.avatar; img.style.display = 'block'; icon.style.display = 'none';
+        } else {
+            img.style.display = 'none'; icon.style.display = '';
+        }
+
+        // Tür rozeti
+        const typeMap = { public: '🌐 Herkese Açık', private: '🔒 Gizli' };
+        document.getElementById('gsTypeBadge').innerText = typeMap[group.type] || '🌐 Herkese Açık';
+
+        // Kurucu bilgisi
+        document.getElementById('gsCreatedInfo').innerText = 'Kurucu: ' + (group.createdBy || '—');
+
+        // Üye sayısı
+        document.getElementById('groupMemberCount').innerText = group.members.length;
+
+        const isAdmin = group.createdBy === currentUsername;
+
+        // Avatar düzenleme butonu sadece admin'e
+        document.getElementById('gsAvatarEditBtn').style.display = isAdmin ? 'flex' : 'none';
+        document.getElementById('editGroupNameBtn').style.display = isAdmin ? '' : 'none';
+
+        // Üye listesi
+        const list = document.getElementById('groupMemberList');
+        list.innerHTML = '';
+        group.members.forEach(m => {
+            const profile = userProfiles[m] || {};
+            const avatar = profile.avatar
+                ? `<img src="${profile.avatar}" style="width:34px;height:34px;border-radius:50%;object-fit:cover;">`
+                : `<div style="width:34px;height:34px;border-radius:50%;background:#008069;color:white;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;">${m.charAt(0).toUpperCase()}</div>`;
+
+            let badge = '';
+            if (m === group.createdBy) badge = '<span style="font-size:10px;background:#dcf8c6;color:#075e54;padding:2px 7px;border-radius:20px;font-weight:600;">Kurucu</span>';
+
+            let kickBtn = '';
+            if (isAdmin && m !== currentUsername && m !== group.createdBy) {
+                kickBtn = `<i class="fas fa-user-minus" style="color:#d32f2f;cursor:pointer;font-size:14px;" onclick="kickMember('${groupId}','${m}')" title="Gruptan Çıkar"></i>`;
+            }
+
+            const div = document.createElement('div');
+            div.className = 'user-select-item';
+            div.style.cssText = 'justify-content:space-between; cursor:pointer;';
+            div.innerHTML = `
+                <div style="display:flex;align-items:center;gap:10px;">
+                    ${avatar}
+                    <div>
+                        <div class="usi-name" style="font-size:14px;">${m}</div>
+                        ${badge}
+                    </div>
+                </div>
+                ${kickBtn}
+            `;
+            div.onclick = (e) => { if (e.target.tagName !== 'I') { document.getElementById('groupSettingsModal').style.display='none'; openContactInfo(m); } };
+            list.appendChild(div);
+        });
+
+        // Butonlar
+        const adminControls = document.getElementById('groupAdminControls');
+        const leaveBtn = document.getElementById('gsLeaveBtn');
+        if (isAdmin) {
+            adminControls.style.display = 'flex';
+            leaveBtn.style.display = 'none';
+        } else {
+            adminControls.style.display = 'none';
+            leaveBtn.style.display = '';
+        }
+    }
+
+    function leaveGroupFromInfo() {
+        if (confirm('Gruptan ayrılmak istediğine emin misin?')) {
+            socket.emit('leave group', currentRecipient);
+            document.getElementById('groupSettingsModal').style.display = 'none';
+        }
+    }
+
+    function openContactInfo(username) {
+        const profile = userProfiles[username] || {};
+        document.getElementById('contactInfoModal').style.display = 'flex';
+
+        // Avatar
+        const img = document.getElementById('contactInfoAvatarImg');
+        img.src = profile.avatar || ('https://ui-avatars.com/api/?name=' + encodeURIComponent(username) + '&background=random&size=200');
+
+        // İsim + doğrulama ikonu
+        let displayName = username;
+        if (profile.isEmailVerified) displayName += ' <i class="fas fa-check-circle" style="font-size:16px;" title="Doğrulanmış"></i>';
+        document.getElementById('contactInfoName').innerHTML = displayName;
+
+        // Çevrimiçi durumu
+        const isOnline = onlineUsers.has(username);
+        const onlineDot = document.getElementById('ciOnlineDot');
+        const onlineStatus = document.getElementById('ciOnlineStatus');
+        onlineDot.style.display = isOnline ? '' : 'none';
+        if (isOnline) {
+            onlineStatus.innerText = 'Çevrimiçi';
+        } else if (profile.lastSeen) {
+            const d = new Date(profile.lastSeen);
+            onlineStatus.innerText = 'Son görülme: ' + d.toLocaleString('tr-TR', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' });
+        } else {
+            onlineStatus.innerText = 'Çevrimdışı';
+        }
+
+        // Rol rozeti
+        const FOUNDERS = ['Arda Turan Özdemir', 'Sohbett Edelimm'];
+        const roles = FOUNDERS.includes(username)
+            ? ['founder', ...( profile.roles || [])]
+            : (profile.roles || (profile.role ? [profile.role] : []));
+        const roleBadge = document.getElementById('ciRoleBadge');
+        const roleMap = { founder: '👑 Kurucu', admin: '⚙️ Admin', moderator: '🛡️ Moderatör', user: '' };
+        const topRole = ['founder','admin','moderator'].find(r => roles.includes(r));
+        if (topRole) {
+            roleBadge.innerText = roleMap[topRole];
+            roleBadge.style.display = '';
+        } else {
+            roleBadge.style.display = 'none';
+        }
+
+        // Header rengi: önce kullanıcının kart rengi, yoksa role göre
+        const headerColors = { founder: '#1a237e', admin: '#4a148c', moderator: '#1b5e20', default: '#008069' };
+        const cardColor = profile.cardSettings?.color;
+        const finalColor = topRole ? (headerColors[topRole] || headerColors.default) : (cardColor || headerColors.default);
+        document.getElementById('ciHeader').style.background = finalColor;
+        document.getElementById('ciLeft').style.background = finalColor;
+
+        // Emoji + konum (sol panelde göster)
+        const cardCfg = profile.cardSettings || {};
+        const emojiEl = document.getElementById('ciLeft').querySelector('.ci-extra') || (() => {
+            const d = document.createElement('div');
+            d.className = 'ci-extra';
+            d.style.cssText = 'font-size:13px; color:rgba(255,255,255,0.85); text-align:center; margin-top:2px;';
+            document.getElementById('ciLeft').appendChild(d);
+            return d;
+        })();
+        emojiEl.innerHTML = [cardCfg.emoji, cardCfg.location ? `<i class="fas fa-map-marker-alt" style="margin-right:3px;"></i>${cardCfg.location}` : ''].filter(Boolean).join('  ');
+
+        // Hakkımda
+        document.getElementById('contactInfoAbout').innerText = profile.about || '—';
+
+        // Kullanıcı ID
+        document.getElementById('ciUserId').innerText = profile.id ? '#' + profile.id : '—';
+
+        // Katılım tarihi
+        if (profile.registeredAt) {
+            const d = new Date(profile.registeredAt);
+            document.getElementById('ciSince').innerText = d.toLocaleDateString('tr-TR', { day:'2-digit', month:'long', year:'numeric' });
+        } else {
+            document.getElementById('ciSince').innerText = '—';
+        }
+
+        // Son görülme satırı
+        document.getElementById('ciLastSeen').innerText = isOnline ? 'Şu an çevrimiçi' : (profile.lastSeen ? new Date(profile.lastSeen).toLocaleString('tr-TR') : '—');
+
+        // Ortak gruplar
+        const ciGroups = document.getElementById('ciGroups');
+        const ciGroupsSection = document.getElementById('ciGroupsSection');
+        const commonGroups = Object.values(allGroups || {}).filter(g => g.members?.includes(username) && g.members?.includes(currentUsername));
+        if (commonGroups.length > 0 && username !== currentUsername) {
+            ciGroupsSection.style.display = '';
+            ciGroups.innerHTML = commonGroups.map(g => `<span class="ci-group-chip">${g.name}</span>`).join('');
+        } else {
+            ciGroupsSection.style.display = 'none';
+        }
+
+        // Aksiyon butonları
+        const actionsDiv = document.getElementById('contactInfoActions');
+        actionsDiv.innerHTML = '';
+        if (username === currentUsername) return;
+
+        // Mesaj gönder
+        actionsDiv.innerHTML += `<button class="ci-action-btn" style="background:#008069; color:white;" onclick="document.getElementById('contactInfoModal').style.display='none'; openChat('${username}', false);"><i class="fas fa-comment"></i> Mesaj Gönder</button>`;
+
+        // Arkadaşlık
+        if (myFriendsData.friends.includes(username)) {
+            actionsDiv.innerHTML += `<button class="ci-action-btn" style="background:#f0f2f5; color:#d32f2f;" onclick="removeFriendFromInfo('${username}')"><i class="fas fa-user-minus"></i> Arkadaşlıktan Çıkar</button>`;
+        } else if (myFriendsData.sent.includes(username)) {
+            actionsDiv.innerHTML += `<button class="ci-action-btn" style="background:#f0f2f5; color:#667781;" disabled><i class="fas fa-clock"></i> İstek Gönderildi</button>`;
+        } else if (myFriendsData.requests.includes(username)) {
+            actionsDiv.innerHTML += `<button class="ci-action-btn" style="background:#e8f5e9; color:#2e7d32;" onclick="socket.emit('accept friend request','${username}'); document.getElementById('contactInfoModal').style.display='none';"><i class="fas fa-user-check"></i> Arkadaşlık İsteğini Kabul Et</button>`;
+        } else {
+            actionsDiv.innerHTML += `<button class="ci-action-btn" style="background:#e3f2fd; color:#1565c0;" onclick="socket.emit('send friend request','${username}'); this.innerHTML='<i class=\\'fas fa-clock\\'></i> İstek Gönderildi'; this.disabled=true; this.style.background='#f0f2f5'; this.style.color='#667781';"><i class="fas fa-user-plus"></i> Arkadaş Ekle</button>`;
+        }
+
+        // Engelle / Engeli kaldır
+        const isBlocked = userProfiles[currentUsername]?.blocked?.includes(username);
+        if (isBlocked) {
+            actionsDiv.innerHTML += `<button class="ci-action-btn" style="background:#fff8e1; color:#f57f17;" onclick="unblockUser('${username}')"><i class="fas fa-user-check"></i> Engeli Kaldır</button>`;
+        } else {
+            actionsDiv.innerHTML += `<button class="ci-action-btn" style="background:#fce4ec; color:#c62828;" onclick="blockUser('${username}')"><i class="fas fa-ban"></i> Engelle</button>`;
+        }
+    }
+
+    function blockUser(username) {
+        if (confirm(`${username} kullanıcısını engellemek istediğinize emin misiniz? Engellenen kişiler size mesaj gönderemez veya durum güncellemelerinizi göremez.`)) {
+            socket.emit('block user', username);
+            document.getElementById('contactInfoModal').style.display = 'none';
+        }
+    }
+
+    function unblockUser(username) {
+        socket.emit('unblock user', username);
+        document.getElementById('contactInfoModal').style.display = 'none';
+    }
+
+    function editGroupName() {
+        document.getElementById('groupNameEditContainer').style.display = 'flex';
+        document.getElementById('groupNameEditInput').value = document.getElementById('groupSettingsName').innerText;
+        document.getElementById('editGroupNameBtn').style.display = 'none';
+    }
+
+    function cancelEditGroupName() {
+        document.getElementById('groupNameEditContainer').style.display = 'none';
+        document.getElementById('editGroupNameBtn').style.display = 'inline-block';
+    }
+
+    function saveGroupName() {
+        const newName = document.getElementById('groupNameEditInput').value.trim();
+        if (newName && currentRecipient) {
+            socket.emit('update group name', { groupId: currentRecipient, name: newName });
+            cancelEditGroupName();
+        }
+    }
+
+    function kickMember(groupId, username) {
+        if (confirm(`${username} adlı kişiyi gruptan çıkarmak istediğinize emin misiniz?`)) {
+            socket.emit('remove group member', { groupId, memberUsername: username });
+        }
+    }
+
+    function deleteGroup() {
+        if (currentRecipient && confirm('Bu grubu silmek istediğinize emin misiniz? Bu işlem geri alınamaz ve tüm mesajlar silinir.')) {
+            socket.emit('delete group', currentRecipient);
+            document.getElementById('groupSettingsModal').style.display = 'none';
+        }
+    }
+
+    function openSettingsModal() {
+        const profile = userProfiles[currentUsername] || {};
+        document.getElementById('settingsModal').style.display = 'flex';
+        document.getElementById('settingsMenu').style.display = 'none';
+
+        // Profil
+        document.getElementById('settingsNameDisplay').innerText = currentUsername;
+        document.getElementById('settingsUserIdDisplay').innerText = '#' + (profile.id || '??????');
+        document.getElementById('settingsAboutInput').value = profile.about || '';
+        document.getElementById('settingsEmailDisplay').innerText = profile.email || '—';
+        const img = document.getElementById('settingsAvatarImg');
+        img.src = profile.avatar || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(currentUsername) + '&background=random';
+
+        // Gizlilik
+        const priv = profile.privacy || {};
+        document.getElementById('privacyLastSeen').value = priv.lastSeen || 'everyone';
+        document.getElementById('privacyPhoto').value = priv.photo || 'everyone';
+        document.getElementById('privacyReadReceipts').checked = priv.readReceipts !== false;
+        document.getElementById('privacyOnlineStatus').checked = priv.onlineStatus !== false;
+
+        // Bildirimler
+        const notif = profile.notifications || {};
+        document.getElementById('notifMsgSound').checked = notif.msgSound !== false;
+        document.getElementById('notifGroupMsg').checked = notif.groupMsg !== false;
+        document.getElementById('notifAnnouncements').checked = notif.announcements !== false;
+        document.getElementById('notifSoundType').value = notif.soundType || 'default';
+
+        // Sohbet ayarları
+        document.getElementById('settingDarkMode').checked = document.body.classList.contains('dark-mode');
+        const chatCfg = profile.chatSettings || {};
+        document.getElementById('settingEnterSend').checked = chatCfg.enterSend !== false;
+        const fs = chatCfg.fontSize || 15;
+        document.getElementById('settingFontSize').value = fs;
+        document.getElementById('fontSizeLabel').innerText = fs + 'px';
+
+        // Engellenenler
+        const blockedList = document.getElementById('blockedUsersList');
+        blockedList.innerHTML = '';
+        const myBlockedUsers = profile.blocked || [];
+        if (myBlockedUsers.length === 0) {
+            blockedList.innerHTML = '<div style="text-align:center; color:#667781; margin-top:20px;"><i class="fas fa-user-check" style="font-size:32px; margin-bottom:10px; display:block;"></i>Engellenen kimse yok.</div>';
+        } else {
+            myBlockedUsers.forEach(uname => {
+                const avatar = userProfiles[uname]?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(uname)}`;
+                blockedList.innerHTML += `
+                    <div class="friend-list-item">
+                        <div style="display:flex; align-items:center;"><img src="${avatar}" style="width:40px; height:40px; border-radius:50%; margin-right:10px;"><span>${uname}</span></div>
+                        <button class="friend-action-btn btn-reject" onclick="unblockUser('${uname}')" style="background-color:#ffc107; color:black;">Engeli Kaldır</button>
+                    </div>`;
+            });
+        }
+
+        // Duvar kağıdı
+        const currentWallpaper = profile.wallpaper || 'default';
+        const isCustom = currentWallpaper.startsWith('/uploads/');
+        document.querySelectorAll('#wallpaperOptions .wallpaper-option').forEach(opt => {
+            opt.classList.toggle('selected', !isCustom && opt.dataset.wallpaper === currentWallpaper);
+        });
+        document.getElementById('customWallpaperBtn').classList.toggle('selected', isCustom);
+
+        // Güvenlik alanlarını temizle
+        ['secOldPass','secNewPass','secNewPassConfirm'].forEach(id => document.getElementById(id).value = '');
+        document.getElementById('secPassMsg').innerText = '';
+    }
+
+    function switchSettingsTab(tabName) {
+        // Tabları güncelle
+        document.querySelectorAll('.settings-tab').forEach(t => t.classList.remove('active'));
+        event.currentTarget.classList.add('active');
+
+        // İçeriği güncelle
+        document.querySelectorAll('.setting-section').forEach(s => s.classList.remove('active'));
+        document.getElementById('tab-' + tabName).classList.add('active');
+    }
+
+    function saveProfileSettings() {
+        const newAbout = document.getElementById('settingsAboutInput').value.trim();
+        socket.emit('update profile', { about: newAbout });
+        // Butona geri bildirim efekti
+        if (event && event.currentTarget) {
+            const btn = event.currentTarget;
+            const originalHtml = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-check-double"></i>';
+            setTimeout(() => btn.innerHTML = originalHtml, 1000);
+        }
+    }
+
+    function savePrivacySettings() {
+        socket.emit('update profile', { privacy: {
+            lastSeen: document.getElementById('privacyLastSeen').value,
+            photo: document.getElementById('privacyPhoto').value,
+            readReceipts: document.getElementById('privacyReadReceipts').checked,
+            onlineStatus: document.getElementById('privacyOnlineStatus').checked
+        }});
+    }
+
+    function saveNotifSettings() {
+        socket.emit('update profile', { notifications: {
+            msgSound: document.getElementById('notifMsgSound').checked,
+            groupMsg: document.getElementById('notifGroupMsg').checked,
+            announcements: document.getElementById('notifAnnouncements').checked,
+            soundType: document.getElementById('notifSoundType').value
+        }});
+    }
+
+    function saveChatSettings() {
+        const fs = document.getElementById('settingFontSize').value;
+        document.getElementById('fontSizeLabel').innerText = fs + 'px';
+        socket.emit('update profile', { chatSettings: {
+            enterSend: document.getElementById('settingEnterSend').checked,
+            fontSize: parseInt(fs)
+        }});
+    }
+
+    function toggleDarkModeFromSettings(on) {
+        document.body.classList.toggle('dark-mode', on);
+        localStorage.setItem('darkMode', on ? 'on' : 'off');
+        socket.emit('update profile', { chatSettings: {
+            enterSend: document.getElementById('settingEnterSend').checked,
+            fontSize: parseInt(document.getElementById('settingFontSize').value),
+            darkMode: on
+        }});
+    }
+
+    function applyFontSize(size) {
+        document.getElementById('fontSizeLabel').innerText = size + 'px';
+        document.querySelectorAll('.message-text').forEach(el => el.style.fontSize = size + 'px');
+    }
+
+    function changePasswordFromSettings() {
+        const old = document.getElementById('secOldPass').value;
+        const nw = document.getElementById('secNewPass').value;
+        const nw2 = document.getElementById('secNewPassConfirm').value;
+        const msg = document.getElementById('secPassMsg');
+        if (!old || !nw || !nw2) { msg.style.color = '#e53e3e'; msg.innerText = 'Tüm alanları doldur.'; return; }
+        if (nw !== nw2) { msg.style.color = '#e53e3e'; msg.innerText = 'Yeni şifreler eşleşmiyor.'; return; }
+        if (nw.length < 4) { msg.style.color = '#e53e3e'; msg.innerText = 'Şifre en az 4 karakter olmalı.'; return; }
+        socket.emit('change password', { oldPassword: old, newPassword: nw });
+    }
+
+    socket.on('password changed', ({ success, message }) => {
+        const msg = document.getElementById('secPassMsg');
+        if (!msg) return;
+        msg.style.color = success ? '#008069' : '#e53e3e';
+        msg.innerText = message || (success ? 'Şifre değiştirildi.' : 'Hata oluştu.');
+        if (success) ['secOldPass','secNewPass','secNewPassConfirm'].forEach(id => document.getElementById(id).value = '');
+    });
+
+    function confirmDeleteAccount() {
+        if (confirm('Hesabını kalıcı olarak silmek istediğine emin misin? Bu işlem geri alınamaz.')) {
+            socket.emit('delete account');
+            window.location.href = '/login';
+        }
+    }
+
+    function setWallpaper(color) {
+        socket.emit('update profile', { wallpaper: color });
+        applyWallpaper(color);
+        // Seçili olana 'selected' class'ı ekle, diğerlerinden kaldır
+        const isCustom = color.startsWith('/uploads/');
+        document.querySelectorAll('#wallpaperOptions .wallpaper-option').forEach(opt => {
+            opt.classList.toggle('selected', !isCustom && opt.dataset.wallpaper === color);
+        });
+        // Özel duvar kağıdı seçiliyse, yükleme butonunu vurgula
+        document.getElementById('customWallpaperBtn').classList.toggle('selected', isCustom);
+    }
+    
+    function copyUserId() {
+        const userId = userProfiles[currentUsername]?.id;
+        if (userId) {
+            navigator.clipboard.writeText(userId).then(() => {
+                const btn = event.currentTarget;
+                const originalHtml = btn.innerHTML;
+                btn.innerHTML = '<i class="fas fa-check"></i>';
+                setTimeout(() => btn.innerHTML = originalHtml, 1500);
+            }).catch(err => console.error('ID kopyalanamadı: ', err));
+        }
+    }
+
+    function clearCurrentChat() {
+        if (currentRecipient && confirm('Bu sohbeti temizlemek istediğinize emin misiniz? Tüm mesajlar silinecek.')) {
+            socket.emit('clear chat', { recipientId: currentRecipient, isGroup: isCurrentChatGroup });
+            document.getElementById('settingsMenu').style.display = 'none';
+        }
+    }
+
+    function logout() {
+        localStorage.removeItem('lastChat');
+        window.location.href = '/login';
+    }
+
+    function openAddMemberModal() {
+        document.getElementById('addMemberModal').style.display = 'flex';
+        const list = document.getElementById('addMemberSelectList');
+        list.innerHTML = '';
+        const currentMembers = allGroups[currentRecipient].members;
+        
+        document.querySelectorAll('.contact-list .contact:not([id^="group-"])').forEach(c => {
+            const name = c.querySelector('.contact-name').innerText;
+            if (!currentMembers.includes(name)) {
+                list.innerHTML += `<div class="user-select-item"><input type="checkbox" value="${name}"> ${name}</div>`;
+            }
+        });
+    }
+
+    function submitNewMembers() {
+        const newMembers = Array.from(document.getElementById('addMemberSelectList').querySelectorAll('input:checked')).map(cb => cb.value);
+        if (newMembers.length > 0 && currentRecipient) {
+            socket.emit('add group members', { groupId: currentRecipient, newMembers });
+            document.getElementById('addMemberModal').style.display = 'none';
+        }
+    }
+
+    function toggleSettingsMenu() {
+        const menu = document.getElementById('settingsMenu');
+        if (menu.style.display === 'flex') {
+            menu.style.display = 'none';
+        } else {
+            menu.style.display = 'flex';
+            menu.style.flexDirection = 'column';
+        }
+        if (window.event) window.event.stopPropagation();
+    }
+
+    function toggleDarkMode() {
+        document.body.classList.toggle('dark-mode');
+        localStorage.setItem('darkMode', document.body.classList.contains('dark-mode'));
+        document.getElementById('settingsMenu').style.display = 'none';
+    }
+
+    function toggleChatSearch() {
+        const container = document.getElementById('chatSearchContainer');
+        container.style.display = (container.style.display === 'block') ? 'none' : 'block';
+        if (container.style.display === 'block') document.getElementById('chatSearchInput').focus();
+    }
+
+    // Grup Avatar Yükleme
+    groupAvatarInput.addEventListener('change', async function() {
+        if (this.files && this.files[0] && currentRecipient) {
+            const formData = new FormData();
+            formData.append('avatar', this.files[0]);
+            formData.append('groupId', currentRecipient);
+            try {
+                await fetch('/upload-group-avatar', { method: 'POST', body: formData });
+            } catch (e) { console.error(e); }
+        }
+    });
+
+    document.getElementById('wallpaperOptions').addEventListener('click', function(e) {
+        const target = e.target.closest('.wallpaper-option');
+        if (target) {
+            if (target.dataset.wallpaper) {
+                const wallpaper = target.dataset.wallpaper;
+                setWallpaper(wallpaper);
+            }
+        }
+    });
+
+    document.getElementById('customWallpaperBtn').addEventListener('click', () => {
+        document.getElementById('customWallpaperInput').click();
+    });
+
+    document.getElementById('customWallpaperInput').addEventListener('change', async function() {
+        if (!this.files || !this.files[0]) return;
+
+        const formData = new FormData();
+        formData.append('file', this.files[0]);
+
+        try {
+            const res = await fetch('/upload', { method: 'POST', body: formData });
+            if (!res.ok) throw new Error('Yükleme başarısız oldu.');
+            const data = await res.json();
+            if (data.url) {
+                setWallpaper(data.url);
+            }
+        } catch (error) {
+            console.error('Duvar kağıdı yükleme hatası:', error);
+            alert('Duvar kağıdı yüklenirken bir hata oluştu.');
+        } finally {
+            this.value = ''; // Input'u sıfırla ki aynı dosya tekrar seçilebilsin
+        }
+    });
+
+    document.addEventListener('click', () => {
+        contextMenu.style.display = 'none';
+        emojiPicker.style.display = 'none';
+        plusMenu.style.display = 'none';
+        document.getElementById('settingsMenu').style.display = 'none';
+    });
+
+    // PWA Service Worker Kaydı
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/sw.js');
+    }
+</script>
+
+</body>
+</html>

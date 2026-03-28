@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Otomasyon & Botlar</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0d14;--surface:#131720;--surface-2:#1a2030;--surface-3:#212840;
+  --border:#252d42;--text:#e2e8f0;--text-muted:#64748b;
+  --primary:#6366f1;--success:#22c55e;--warn:#f59e0b;--danger:#ef4444;--info:#38bdf8;
+  --radius:12px;
+}
+body{font-family:'Segoe UI',sans-serif;background:var(--bg);color:var(--text);display:flex;height:100vh;overflow:hidden}
+
+/* SIDEBAR */
+.sidebar{width:220px;min-width:220px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column}
+.sb-header{padding:20px 16px 16px;border-bottom:1px solid var(--border)}
+.sb-title{font-size:15px;font-weight:700;color:var(--primary);display:flex;align-items:center;gap:8px}
+.sb-sub{font-size:11px;color:var(--text-muted);margin-top:3px}
+.sb-nav{flex:1;padding:8px 0}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 16px;cursor:pointer;font-size:13px;font-weight:500;color:var(--text-muted);transition:all .15s;border-radius:8px;margin:1px 8px}
+.nav-item:hover{background:var(--surface-2);color:var(--text)}
+.nav-item.active{background:var(--primary)22;color:var(--primary)}
+.nav-item i{width:18px;text-align:center;font-size:13px}
+.sb-bottom{padding:12px 8px;border-top:1px solid var(--border)}
+.sb-btn{padding:9px 14px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text-muted);font-size:12px;cursor:pointer;display:flex;align-items:center;gap:8px;font-family:inherit;transition:all .15s;width:100%}
+.sb-btn:hover{background:var(--surface-2);color:var(--text)}
+
+/* MAIN */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.view{display:none;flex:1;flex-direction:column;overflow:hidden}
+.view.active{display:flex}
+.view-header{padding:18px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;flex-shrink:0}
+.view-title{font-size:16px;font-weight:700}
+.view-sub{font-size:12px;color:var(--text-muted);margin-top:2px}
+.view-body{flex:1;overflow-y:auto;padding:24px}
+.view-body::-webkit-scrollbar{width:4px}
+.view-body::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+
+/* CARDS */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:16px}
+.card-title{font-size:13px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+
+/* FORM */
+.form-row{margin-bottom:14px}
+.form-label{font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px;display:block}
+.form-input{width:100%;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:inherit;font-size:13px;padding:9px 12px;outline:none;transition:border .15s}
+.form-input:focus{border-color:var(--primary)}
+.form-select{width:100%;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:inherit;font-size:13px;padding:9px 12px;outline:none;cursor:pointer}
+.form-textarea{resize:vertical;min-height:80px}
+.form-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+
+/* BUTTONS */
+.btn{padding:8px 16px;border-radius:8px;border:none;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:7px;transition:all .15s}
+.btn-primary{background:var(--primary);color:#fff}.btn-primary:hover{background:#4f51d0}
+.btn-success{background:var(--success);color:#fff}.btn-success:hover{background:#16a34a}
+.btn-danger{background:var(--danger);color:#fff}.btn-danger:hover{background:#dc2626}
+.btn-ghost{background:transparent;color:var(--text-muted);border:1px solid var(--border)}.btn-ghost:hover{background:var(--surface-2);color:var(--text)}
+.btn-sm{padding:5px 10px;font-size:11px}
+
+/* SCHEDULED LIST */
+.ann-item{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:10px;display:flex;align-items:center;gap:12px;transition:border .15s}
+.ann-item.inactive{opacity:.5}
+.ann-icon{width:38px;height:38px;border-radius:10px;background:var(--primary)22;color:var(--primary);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.ann-body{flex:1;min-width:0}
+.ann-msg{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ann-meta{font-size:11px;color:var(--text-muted);margin-top:3px;display:flex;gap:10px;flex-wrap:wrap}
+.ann-badge{font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px}
+.badge-once{background:#64748b22;color:#94a3b8}
+.badge-daily{background:#22c55e22;color:#22c55e}
+.badge-weekly{background:#6366f122;color:#818cf8}
+.badge-active{background:#22c55e22;color:#22c55e}
+.badge-paused{background:#f59e0b22;color:#f59e0b}
+.ann-actions{display:flex;gap:6px}
+
+/* MOD RULES */
+.rule-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border)1a}
+.rule-row:last-child{border-bottom:none}
+.rule-info{flex:1}
+.rule-label{font-size:13px;font-weight:500}
+.rule-desc{font-size:11px;color:var(--text-muted);margin-top:2px}
+.rule-control{margin-left:16px}
+/* Toggle switch */
+.toggle-wrap{position:relative;display:inline-block;width:44px;height:24px}
+.toggle-wrap input{opacity:0;width:0;height:0}
+.toggle-slider{position:absolute;inset:0;background:var(--surface-3);border-radius:24px;cursor:pointer;transition:background .2s}
+.toggle-slider:before{content:'';position:absolute;width:18px;height:18px;left:3px;top:3px;background:#fff;border-radius:50%;transition:transform .2s}
+.toggle-wrap input:checked + .toggle-slider{background:var(--primary)}
+.toggle-wrap input:checked + .toggle-slider:before{transform:translateX(20px)}
+
+/* MOD ENABLED BADGE */
+.mod-status{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:600}
+.mod-on{background:#22c55e22;color:#22c55e}
+.mod-off{background:#ef444422;color:#ef4444}
+
+/* BOT LOG */
+.log-item{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)20;font-size:12px}
+.log-time{color:var(--text-muted);white-space:nowrap;flex-shrink:0;font-family:monospace}
+.log-msg{color:var(--text)}
+
+/* TOAST */
+.toast-container{position:fixed;top:16px;right:16px;z-index:999;display:flex;flex-direction:column;gap:5px}
+.toast{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:10px 16px;font-size:13px;display:flex;align-items:center;gap:8px;animation:slideIn .2s;box-shadow:0 4px 16px rgba(0,0,0,.3)}
+.toast.success{border-color:var(--success);color:var(--success)}
+.toast.error{border-color:var(--danger);color:var(--danger)}
+@keyframes slideIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:translateX(0)}}
+
+.empty-state{text-align:center;padding:50px 20px;color:var(--text-muted)}
+.empty-state i{font-size:40px;opacity:.2;margin-bottom:12px;display:block}
+.section-divider{font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.7px;margin:20px 0 12px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="sb-header">
+    <div class="sb-title"><i class="fas fa-robot"></i> Otomasyon</div>
+    <div class="sb-sub">Bot & Kural Yönetimi</div>
+  </div>
+  <div class="sb-nav">
+    <div class="nav-item active" onclick="showView('scheduled',this)"><i class="fas fa-clock"></i>Zamanlanmış Duyuru</div>
+    <div class="nav-item" onclick="showView('modRules',this)"><i class="fas fa-shield-halved"></i>Oto-Moderasyon</div>
+    <div class="nav-item" onclick="showView('botLog',this)"><i class="fas fa-terminal"></i>Bot Günlüğü</div>
+  </div>
+  <div class="sb-bottom">
+    <button class="sb-btn" id="backBtn"><i class="fas fa-arrow-left"></i> Admin Paneli</button>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- ZAMANLANMIŞ DUYURULAR -->
+  <div id="view-scheduled" class="view active">
+    <div class="view-header">
+      <div>
+        <div class="view-title"><i class="fas fa-clock" style="color:var(--primary);margin-right:8px"></i>Zamanlanmış Duyurular</div>
+        <div class="view-sub">Belirli saatte tüm kullanıcılara otomatik duyuru gönder</div>
+      </div>
+    </div>
+    <div class="view-body">
+      <!-- Form -->
+      <div class="card">
+        <div class="card-title">Yeni Duyuru Ekle</div>
+        <div class="form-row">
+          <label class="form-label">Mesaj</label>
+          <textarea class="form-input form-textarea" id="annMessage" placeholder="Duyuru mesajınızı yazın..."></textarea>
+        </div>
+        <div class="form-2">
+          <div class="form-row">
+            <label class="form-label">Tarih & Saat</label>
+            <input type="datetime-local" class="form-input" id="annDateTime">
+          </div>
+          <div class="form-row">
+            <label class="form-label">Tekrar</label>
+            <select class="form-select" id="annRepeat">
+              <option value="once">Bir Kez</option>
+              <option value="daily">Her Gün</option>
+              <option value="weekly">Her Hafta</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="saveScheduled()"><i class="fas fa-plus"></i> Ekle</button>
+      </div>
+
+      <!-- List -->
+      <div class="section-divider">Mevcut Duyurular</div>
+      <div id="scheduledList">
+        <div class="empty-state"><i class="fas fa-clock"></i>Henüz zamanlanmış duyuru yok.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OTO-MODERASYON -->
+  <div id="view-modRules" class="view">
+    <div class="view-header">
+      <div style="flex:1">
+        <div class="view-title"><i class="fas fa-shield-halved" style="color:var(--primary);margin-right:8px"></i>Oto-Moderasyon</div>
+        <div class="view-sub">Otomatik mesaj filtreleme kuralları</div>
+      </div>
+      <span class="mod-status mod-off" id="modStatusBadge"><i class="fas fa-circle" style="font-size:8px"></i> Kapalı</span>
+    </div>
+    <div class="view-body">
+      <!-- Ana anahtar -->
+      <div class="card">
+        <div class="rule-row">
+          <div class="rule-info">
+            <div class="rule-label" style="font-size:14px;font-weight:700">Oto-Moderasyonu Etkinleştir</div>
+            <div class="rule-desc">Tüm kuralları bir anda aç/kapat</div>
+          </div>
+          <label class="toggle-wrap rule-control">
+            <input type="checkbox" id="mr_enabled" onchange="saveModRules()">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Filtreler -->
+      <div class="card">
+        <div class="card-title">Filtreler</div>
+        <div class="rule-row">
+          <div class="rule-info">
+            <div class="rule-label"><i class="fas fa-ban" style="color:var(--danger);margin-right:6px"></i>Küfür / Yasaklı Kelime Filtresi</div>
+            <div class="rule-desc">Listedeki kelimeleri içeren mesajları engelle</div>
+          </div>
+          <label class="toggle-wrap rule-control">
+            <input type="checkbox" id="mr_badWordFilter" onchange="toggleBadWordSection()">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div id="badWordSection" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+          <label class="form-label">Yasaklı Kelimeler (her satıra bir kelime)</label>
+          <textarea class="form-input form-textarea" id="mr_badWords" placeholder="küfür1&#10;küfür2&#10;yasak kelime" style="min-height:100px" oninput="saveModRules()"></textarea>
+        </div>
+
+        <div class="rule-row" style="margin-top:12px">
+          <div class="rule-info">
+            <div class="rule-label"><i class="fas fa-tachometer-alt" style="color:var(--warn);margin-right:6px"></i>Spam Koruması</div>
+            <div class="rule-desc">Kısa sürede çok fazla mesaj göndermeyi engelle</div>
+          </div>
+          <label class="toggle-wrap rule-control">
+            <input type="checkbox" id="mr_spamProtection" onchange="toggleSpamSection()">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div id="spamSection" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+          <div class="form-2">
+            <div class="form-row">
+              <label class="form-label">Mesaj Limiti</label>
+              <input type="number" class="form-input" id="mr_spamLimit" value="5" min="2" max="30" oninput="saveModRules()">
+              <span style="font-size:11px;color:var(--text-muted);margin-top:4px;display:block">adet mesaj</span>
+            </div>
+            <div class="form-row">
+              <label class="form-label">Zaman Penceresi</label>
+              <input type="number" class="form-input" id="mr_spamWindow" value="10" min="2" max="60" oninput="saveModRules()">
+              <span style="font-size:11px;color:var(--text-muted);margin-top:4px;display:block">saniye içinde</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="rule-row" style="margin-top:12px">
+          <div class="rule-info">
+            <div class="rule-label"><i class="fas fa-font" style="color:var(--info);margin-right:6px"></i>Büyük Harf Filtresi</div>
+            <div class="rule-desc">Aşırı büyük harf kullanımını engelle (BAĞIRMA)</div>
+          </div>
+          <label class="toggle-wrap rule-control">
+            <input type="checkbox" id="mr_capsFilter" onchange="toggleCapsSection()">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div id="capsSection" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+          <div class="form-row" style="max-width:200px">
+            <label class="form-label">Eşik (%)</label>
+            <input type="range" class="form-input" id="mr_capsThreshold" min="50" max="100" value="80" oninput="document.getElementById('capsVal').textContent=this.value;saveModRules()">
+            <span style="font-size:12px;color:var(--text-muted);margin-top:4px;display:block">Büyük harf oranı: <strong id="capsVal">80</strong>%</span>
+          </div>
+        </div>
+
+        <div class="rule-row" style="margin-top:12px">
+          <div class="rule-info">
+            <div class="rule-label"><i class="fas fa-link" style="color:var(--success);margin-right:6px"></i>Link Filtresi</div>
+            <div class="rule-desc">http:// ve www. ile başlayan linkleri engelle</div>
+          </div>
+          <label class="toggle-wrap rule-control">
+            <input type="checkbox" id="mr_linkFilter" onchange="saveModRules()">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+        <div class="rule-row" style="margin-top:12px">
+          <div class="rule-info">
+            <div class="rule-label"><i class="fas fa-text-width" style="color:var(--warn);margin-right:6px"></i>Maksimum Mesaj Uzunluğu</div>
+            <div class="rule-desc">0 = devre dışı</div>
+          </div>
+          <div class="rule-control" style="display:flex;align-items:center;gap:8px">
+            <input type="number" class="form-input" id="mr_maxLength" value="0" min="0" max="2000" style="width:90px" oninput="saveModRules()">
+            <span style="font-size:11px;color:var(--text-muted)">karakter</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOT GÜNLÜĞÜ -->
+  <div id="view-botLog" class="view">
+    <div class="view-header">
+      <div style="flex:1">
+        <div class="view-title"><i class="fas fa-terminal" style="color:var(--primary);margin-right:8px"></i>Bot Günlüğü</div>
+        <div class="view-sub">Botun gerçekleştirdiği işlemler</div>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="socket.emit('bots get data')"><i class="fas fa-sync"></i> Yenile</button>
+    </div>
+    <div class="view-body">
+      <div class="card" style="padding:0">
+        <div id="botLogList" style="padding:8px 0">
+          <div class="empty-state"><i class="fas fa-terminal"></i>Bot henüz işlem yapmadı.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const params = new URLSearchParams(location.search);
+const currentUsername = params.get('username') || '';
+if (!currentUsername) location.href = '/login';
+
+document.getElementById('backBtn').onclick = () =>
+    location.href = '/admin?username=' + encodeURIComponent(currentUsername);
+
+const socket = io();
+let automations = { scheduled: [], modRules: {} };
+
+socket.on('connect', () => {
+    socket.emit('join', currentUsername);
+    socket.emit('bots get data');
+});
+
+socket.on('bots data', (data) => {
+    automations = data.automations || { scheduled: [], modRules: {} };
+    renderScheduled();
+    renderModRules();
+    renderBotLog(data.botLog || []);
+});
+
+// ── NAVIGATION ────────────────────────────────────────────
+function showView(view, el) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById('view-' + view).classList.add('active');
+    document.querySelectorAll('.nav-item').forEach(x => x.classList.remove('active'));
+    if (el) el.classList.add('active');
+}
+
+// ── ZAMANLANMIŞ DUYURULAR ─────────────────────────────────
+function saveScheduled() {
+    const message = document.getElementById('annMessage').value.trim();
+    const runAt = document.getElementById('annDateTime').value;
+    const repeat = document.getElementById('annRepeat').value;
+    if (!message) { showToast('Mesaj boş olamaz', 'error'); return; }
+    if (!runAt) { showToast('Tarih seçin', 'error'); return; }
+    socket.emit('bots save scheduled', { message, runAt: new Date(runAt).toISOString(), repeat });
+    document.getElementById('annMessage').value = '';
+    document.getElementById('annDateTime').value = '';
+    showToast('Duyuru zamanlandı', 'success');
+}
+
+function renderScheduled() {
+    const list = document.getElementById('scheduledList');
+    const items = automations.scheduled || [];
+    if (!items.length) {
+        list.innerHTML = '<div class="empty-state"><i class="fas fa-clock"></i>Henüz zamanlanmış duyuru yok.</div>';
+        return;
+    }
+    list.innerHTML = '';
+    items.slice().reverse().forEach(ann => {
+        const div = document.createElement('div');
+        div.className = 'ann-item' + (ann.active ? '' : ' inactive');
+        const repeatBadges = { once: 'badge-once', daily: 'badge-daily', weekly: 'badge-weekly' };
+        const repeatLabels = { once: 'Bir Kez', daily: 'Her Gün', weekly: 'Her Hafta' };
+        const dt = new Date(ann.runAt);
+        div.innerHTML = `
+          <div class="ann-icon"><i class="fas fa-bullhorn"></i></div>
+          <div class="ann-body">
+            <div class="ann-msg">${escapeHtml(ann.message)}</div>
+            <div class="ann-meta">
+              <span><i class="fas fa-calendar-alt" style="margin-right:3px"></i>${dt.toLocaleString('tr-TR')}</span>
+              <span class="ann-badge ${repeatBadges[ann.repeat]||'badge-once'}">${repeatLabels[ann.repeat]||'Bir Kez'}</span>
+              <span class="ann-badge ${ann.active ? 'badge-active' : 'badge-paused'}">${ann.active ? 'Aktif' : 'Duraklatıldı'}</span>
+            </div>
+          </div>
+          <div class="ann-actions">
+            <button class="btn btn-ghost btn-sm" onclick="toggleAnn('${ann.id}')" title="${ann.active ? 'Durdur' : 'Başlat'}">
+              <i class="fas fa-${ann.active ? 'pause' : 'play'}"></i>
+            </button>
+            <button class="btn btn-danger btn-sm" onclick="deleteAnn('${ann.id}')"><i class="fas fa-trash"></i></button>
+          </div>`;
+        list.appendChild(div);
+    });
+}
+
+function toggleAnn(id) { socket.emit('bots toggle scheduled', id); }
+function deleteAnn(id) {
+    if (!confirm('Bu zamanlanmış duyuruyu silmek istediğinden emin misin?')) return;
+    socket.emit('bots delete scheduled', id);
+}
+
+// ── OTO-MODERASYON ────────────────────────────────────────
+function renderModRules() {
+    const r = automations.modRules || {};
+    setCheck('mr_enabled', r.enabled);
+    setCheck('mr_badWordFilter', r.badWordFilter);
+    setCheck('mr_spamProtection', r.spamProtection);
+    setCheck('mr_capsFilter', r.capsFilter);
+    setCheck('mr_linkFilter', r.linkFilter);
+    document.getElementById('mr_badWords').value = (r.badWords || []).join('\n');
+    document.getElementById('mr_spamLimit').value = r.spamLimit || 5;
+    document.getElementById('mr_spamWindow').value = r.spamWindow || 10;
+    document.getElementById('mr_capsThreshold').value = r.capsThreshold || 80;
+    document.getElementById('capsVal').textContent = r.capsThreshold || 80;
+    document.getElementById('mr_maxLength').value = r.maxLength || 0;
+    toggleBadWordSection(); toggleSpamSection(); toggleCapsSection();
+    const badge = document.getElementById('modStatusBadge');
+    badge.className = 'mod-status ' + (r.enabled ? 'mod-on' : 'mod-off');
+    badge.innerHTML = `<i class="fas fa-circle" style="font-size:8px"></i> ${r.enabled ? 'Açık' : 'Kapalı'}`;
+}
+
+function setCheck(id, val) { const el = document.getElementById(id); if (el) el.checked = !!val; }
+
+function toggleBadWordSection() {
+    document.getElementById('badWordSection').style.display =
+        document.getElementById('mr_badWordFilter').checked ? 'block' : 'none';
+}
+function toggleSpamSection() {
+    document.getElementById('spamSection').style.display =
+        document.getElementById('mr_spamProtection').checked ? 'block' : 'none';
+}
+function toggleCapsSection() {
+    document.getElementById('capsSection').style.display =
+        document.getElementById('mr_capsFilter').checked ? 'block' : 'none';
+}
+
+function saveModRules() {
+    const rules = {
+        enabled: document.getElementById('mr_enabled').checked,
+        badWordFilter: document.getElementById('mr_badWordFilter').checked,
+        badWords: document.getElementById('mr_badWords').value.split('\n').map(s => s.trim()).filter(Boolean),
+        spamProtection: document.getElementById('mr_spamProtection').checked,
+        spamLimit: parseInt(document.getElementById('mr_spamLimit').value) || 5,
+        spamWindow: parseInt(document.getElementById('mr_spamWindow').value) || 10,
+        capsFilter: document.getElementById('mr_capsFilter').checked,
+        capsThreshold: parseInt(document.getElementById('mr_capsThreshold').value) || 80,
+        linkFilter: document.getElementById('mr_linkFilter').checked,
+        maxLength: parseInt(document.getElementById('mr_maxLength').value) || 0
+    };
+    socket.emit('bots save mod rules', rules);
+    const badge = document.getElementById('modStatusBadge');
+    badge.className = 'mod-status ' + (rules.enabled ? 'mod-on' : 'mod-off');
+    badge.innerHTML = `<i class="fas fa-circle" style="font-size:8px"></i> ${rules.enabled ? 'Açık' : 'Kapalı'}`;
+}
+
+// ── BOT GÜNLÜĞÜ ───────────────────────────────────────────
+function renderBotLog(logs) {
+    const list = document.getElementById('botLogList');
+    if (!logs.length) {
+        list.innerHTML = '<div class="empty-state"><i class="fas fa-terminal"></i>Bot henüz işlem yapmadı.</div>';
+        return;
+    }
+    list.innerHTML = '';
+    logs.forEach(entry => {
+        const div = document.createElement('div');
+        div.className = 'log-item';
+        const dt = new Date(entry.time);
+        div.innerHTML = `<span class="log-time">${dt.toLocaleTimeString('tr-TR')}</span><span class="log-msg">${escapeHtml(entry.message)}</span>`;
+        list.appendChild(div);
+    });
+}
+
+// ── UTILS ─────────────────────────────────────────────────
+function escapeHtml(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function showToast(msg, type='info') {
+    const c = document.getElementById('toastContainer');
+    const t = document.createElement('div'); t.className = 'toast ' + type;
+    t.innerHTML = `<i class="fas fa-${type==='success'?'check-circle':'exclamation-circle'}"></i> ${escapeHtml(msg)}`;
+    c.appendChild(t); setTimeout(() => t.remove(), 3000);
+}
+
+// Set default datetime to now+1 hour
+const dt = new Date(Date.now() + 3600000);
+const pad = n => String(n).padStart(2,'0');
+document.getElementById('annDateTime').value =
+    `${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())}T${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
+</script>
+</body>
+</html>
